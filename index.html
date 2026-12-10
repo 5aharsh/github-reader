@@ -4,60 +4,105 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Home - GitHub Read</title>
-    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <title>GitHub Reader</title>
+    <meta name="description" content="Read a GitHub repository's Markdown on a quiet page. Paste owner/repo, follow links between files, and print or read in light or dark.">
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f5f7">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070b14">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 11h14M9 16h10M9 21h13' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/markdown-it/13.0.2/markdown-it.min.js" integrity="sha512-ohlWmsCxOu0bph1om5eDL0jm/83eH09fvqLDhiEdiqfDeJbEvz4FSbeY0gLJSVJwQAp0laRhTXbUQG+ZUuifUQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.5.1/purify.min.js" integrity="sha512-Gax0tQQhImGYpKEOVM84Ih7gAPk3ifSw5tI+89dITqqpE0/a8j890GlATmDT/RhsNjkwmtb/zm69uxDUF2RfTg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    
-    <link rel="stylesheet" href="style/ghr.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/github-markdown-css/5.5.0/github-markdown.min.css" integrity="sha512-h/laqMqQKUXxFuu6aLAaSrXYwGYQ7qk4aYCQ+KJwHZMzAGaEoxMM6h8C+haeJTU1V6E9jrSUnjpEzX23OmV/Aw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="style/ghr.css">
+
     <script src="script/ghr-util.js"></script>
-    
 </head>
 
-<body class="dark:bg-slate-900 dark:text-white lg:h-screen">
-    <section class="dark:bg-slate-900 flex lg:h-screen lg:items-center mx-auto max-w-screen-lg" id="ghr-search">
-        <h3 class="block text-4xl font-extrabold dark:text-white">GitHub Reader</h3>
+<body>
+    <div id="ghr-progress" data-active="false" aria-hidden="true"></div>
 
-        <div class="w-full px-4 py-12 ">
-            <form id="ghr-find">
-                <label for="github-url"
-                    class="mb-2 text-sm font-medium text-gray-900 sr-only dark:text-white">Search</label>
-                <div class="relative">
-                    <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
-                        <svg class="w-5 h-5 text-gray-500 dark:text-gray-400" viewBox="0 0 92 92">
-                            <defs>
-                                <clipPath id="a">
-                                    <path d="M0 .113h91.887V92H0Zm0 0" />
-                                </clipPath>
-                            </defs>
-                            <g clip-path="url(#a)">
-                                <path style="stroke:none;fill-rule:nonzero;fill:#fff;fill-opacity:1"
-                                    d="M90.156 41.965 50.036 1.848a5.918 5.918 0 0 0-8.372 0l-8.328 8.332 10.566 10.566a7.03 7.03 0 0 1 7.23 1.684 7.034 7.034 0 0 1 1.669 7.277l10.187 10.184a7.028 7.028 0 0 1 7.278 1.672 7.04 7.04 0 0 1 0 9.957 7.05 7.05 0 0 1-9.965 0 7.044 7.044 0 0 1-1.528-7.66l-9.5-9.497V59.36a7.04 7.04 0 0 1 1.86 11.29 7.04 7.04 0 0 1-9.957 0 7.04 7.04 0 0 1 0-9.958 7.06 7.06 0 0 1 2.304-1.539V33.926a7.049 7.049 0 0 1-3.82-9.234L29.242 14.272 1.73 41.777a5.925 5.925 0 0 0 0 8.371L41.852 90.27a5.925 5.925 0 0 0 8.37 0l39.934-39.934a5.925 5.925 0 0 0 0-8.371" />
-                            </g>
-                        </svg>
-                    </div>
-                    <input type="text" id="github-url" name="q"
-                        class="block w-full p-4 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500"
-                        placeholder="GitHub Repo (ie. vinta/awesome-python)" required>
-                    <button type="submit" id="go-btn"
-                        class="text-white absolute end-2.5 bottom-2.5 bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-4 py-2 dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800">Go</button>
-                </div>
-            </form>
-        </div>
-    </section>
-    <section class="hidden dark:bg-slate-700 lg:items-center mx-auto max-w-screen-lg rounded-md" id="ghr-view">
-        <div class="text-center lg:items-center mx-auto max-w-screen-lg p-8" id="ghr-loading">
-            <div role="status">
-                <svg aria-hidden="true" class="inline w-8 h-8 text-gray-200 animate-spin dark:text-gray-600 fill-blue-600" viewBox="0 0 100 101" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M100 50.5908C100 78.2051 77.6142 100.591 50 100.591C22.3858 100.591 0 78.2051 0 50.5908C0 22.9766 22.3858 0.59082 50 0.59082C77.6142 0.59082 100 22.9766 100 50.5908ZM9.08144 50.5908C9.08144 73.1895 27.4013 91.5094 50 91.5094C72.5987 91.5094 90.9186 73.1895 90.9186 50.5908C90.9186 27.9921 72.5987 9.67226 50 9.67226C27.4013 9.67226 9.08144 27.9921 9.08144 50.5908Z" fill="currentColor"/>
-                    <path d="M93.9676 39.0409C96.393 38.4038 97.8624 35.9116 97.0079 33.5539C95.2932 28.8227 92.871 24.3692 89.8167 20.348C85.8452 15.1192 80.8826 10.7238 75.2124 7.41289C69.5422 4.10194 63.2754 1.94025 56.7698 1.05124C51.7666 0.367541 46.6976 0.446843 41.7345 1.27873C39.2613 1.69328 37.813 4.19778 38.4501 6.62326C39.0873 9.04874 41.5694 10.4717 44.0505 10.1071C47.8511 9.54855 51.7191 9.52689 55.5402 10.0491C60.8642 10.7766 65.9928 12.5457 70.6331 15.2552C75.2735 17.9648 79.3347 21.5619 82.5849 25.841C84.9175 28.9121 86.7997 32.2913 88.1811 35.8758C89.083 38.2158 91.5421 39.6781 93.9676 39.0409Z" fill="currentFill"/>
-                </svg>
-                <span class="sr-only">Loading...</span>
+    <header class="ghr-bar" id="ghr-bar" hidden>
+        <div class="ghr-bar-inner">
+            <a class="ghr-wordmark" id="ghr-home" href="./">GitHub Reader</a>
+            <div class="ghr-crumbs">
+                <span class="ghr-repo" id="ghr-repo"></span>
+                <span class="ghr-slash" id="ghr-slash" aria-hidden="true">/</span>
+                <span class="ghr-path" id="ghr-path"></span>
+                <span class="ghr-ref" id="ghr-ref" hidden></span>
             </div>
+            <a class="ghr-github" id="ghr-github" href="https://github.com/" target="_blank" rel="noopener noreferrer" aria-label="Open on GitHub">
+                <span class="ghr-github-text">Open on GitHub</span>
+                <svg class="ghr-github-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 4h6v6"></path>
+                    <path d="M20 4 11 13"></path>
+                    <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path>
+                </svg>
+            </a>
         </div>
-        <article class="hidden markdown-body no-tw p-8 rounded-md" id="ghr-content"></article>
-    </section>
+    </header>
+
+    <main>
+        <section class="ghr-hero" id="ghr-search">
+            <div class="ghr-hero-inner">
+                <h1 class="ghr-title">GitHub Reader</h1>
+                <p class="ghr-lede">Read a repository's Markdown without the rest of GitHub. Paste an owner/repo and its README opens here.</p>
+
+                <form id="ghr-find" novalidate>
+                    <div class="ghr-field">
+                        <svg class="ghr-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <path d="m20 20-3.7-3.7"></path>
+                        </svg>
+                        <label class="ghr-sr-only" for="github-url">GitHub repository</label>
+                        <input type="text" id="github-url" name="q" placeholder="owner/repo" inputmode="url"
+                            autocomplete="off" autocapitalize="none" spellcheck="false" required
+                            aria-describedby="ghr-hint ghr-form-error">
+                        <button type="submit" class="ghr-go" id="go-btn">Go</button>
+                    </div>
+                    <p class="ghr-form-error" id="ghr-form-error" role="alert" hidden></p>
+                    <p class="ghr-hint" id="ghr-hint">An owner/repo or a full GitHub URL.</p>
+                    <p class="ghr-examples" id="ghr-examples">
+                        Try
+                        <button type="button" class="ghr-example" data-repo="vinta/awesome-python">vinta/awesome-python</button>
+                        or
+                        <button type="button" class="ghr-example" data-repo="fastapi/fastapi">fastapi/fastapi</button>
+                    </p>
+                </form>
+            </div>
+        </section>
+
+        <section class="ghr-reader" id="ghr-view" hidden>
+            <div class="ghr-loading" id="ghr-loading">
+                <svg class="ghr-spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.18" stroke-width="2.5"></circle>
+                    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path>
+                </svg>
+                <p class="ghr-loading-label" id="ghr-loading-label" role="status">Loading&hellip;</p>
+            </div>
+
+            <div class="ghr-error" id="ghr-error" tabindex="-1" hidden>
+                <div class="ghr-error-card">
+                    <svg class="ghr-error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="M12 7.5v5"></path>
+                        <path d="M12 16.5h.01"></path>
+                    </svg>
+                    <h1 class="ghr-error-title">Couldn't open that page</h1>
+                    <p class="ghr-error-msg" id="ghr-error-msg"></p>
+                    <div class="ghr-error-actions">
+                        <button type="button" class="ghr-btn ghr-btn-primary" id="ghr-retry">Try again</button>
+                        <a class="ghr-btn ghr-btn-ghost" id="ghr-error-github" href="https://github.com/" target="_blank" rel="noopener noreferrer">Open on GitHub</a>
+                    </div>
+                </div>
+            </div>
+
+            <article class="markdown-body" id="ghr-content" tabindex="-1" hidden></article>
+        </section>
+    </main>
+
+    <p class="ghr-sr-only" id="ghr-status" role="status" aria-live="polite"></p>
+
     <script src="script/ghr.js"></script>
 </body>
 

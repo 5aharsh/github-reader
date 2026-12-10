@@ -8,8 +8,8 @@ const REPO_RE = /^[A-Za-z0-9._-]+$/;
 // Links to these files stay in the reader; everything else is GitHub's job.
 const MARKDOWN_RE = /\.(?:md|markdown)$/i;
 
-const INVALID_REPO = "Enter a repository as owner/name";
-const DEFAULT_TITLE = "Home - GitHub Read";
+const INVALID_REPO = "Enter a repository as owner/repo, or paste a GitHub URL.";
+const DEFAULT_TITLE = "GitHub Reader";
 const API_HEADERS = { Accept: "application/vnd.github+json" };
 
 const md = markdownit({
@@ -30,6 +30,9 @@ let reading = null;
 // Canonical key of the route on screen. Anchor clicks and back/forward land on
 // the same route often enough that reloading it would be wasteful.
 let activeKey = null;
+
+// The route on screen, kept so the failure state can offer a retry.
+let currentRoute = null;
 
 /**
  * Accepts "owner/repo", "owner/repo/", "https://github.com/owner/repo" and
@@ -59,30 +62,39 @@ let parseRepo = (input) => {
     return { user: user, repo: repo, slug: user + "/" + repo };
 };
 
-let sendToast = (msg) => {
-    var notif = document.createElement("div");
-    notif.className = "fixed top-5 right-5 z-50 max-w-xs p-4 text-sm text-gray-100 bg-gray-800 rounded-lg shadow";
-    notif.setAttribute("role", "alert");
-    notif.textContent = msg;
-    document.body.appendChild(notif);
-    setTimeout(() => {
-        notif.remove();
-    }, 5000);
+let showFormError = (message) => {
+    var error = $("#ghr-form-error");
+    error.textContent = message || "";
+    error.hidden = !message;
+    $("#github-url").setAttribute("aria-invalid", message ? "true" : "false");
 };
 
 /* ------------------------------------------------------------------ *
  * View state
  * ------------------------------------------------------------------ */
 
-let showLoading = () => {
-    $("#ghr-loading").classList.remove("hidden");
-    var content = $("#ghr-content");
-    content.classList.add("hidden");
-    content.innerHTML = "";
+// The two screens: the search hero and the reader. The bar belongs to the
+// reader, so it comes and goes with it.
+let setView = (on) => {
+    $("#ghr-bar").hidden = !on;
+    $("#ghr-view").hidden = !on;
+    $("#ghr-search").hidden = on;
+};
+
+let showLoading = (target) => {
+    setProgress(false);
+    $("#ghr-view").setAttribute("aria-busy", "true");
+    $("#ghr-loading").hidden = false;
+    $("#ghr-loading-label").textContent = target ? "Loading " + target.slug + "\u2026" : "Loading\u2026";
+    $("#ghr-content").hidden = true;
+    $("#ghr-content").innerHTML = "";
+    $("#ghr-error").hidden = true;
 };
 
 let showContent = (markdown, data, route) => {
-    $("#ghr-loading").classList.add("hidden");
+    $("#ghr-loading").hidden = true;
+    $("#ghr-error").hidden = true;
+    $("#ghr-view").setAttribute("aria-busy", "false");
 
     // Markdown is untrusted input: sanitise before it touches the DOM.
     var content = $("#ghr-content");
@@ -97,38 +109,115 @@ let showContent = (markdown, data, route) => {
         path: data.path || route.path,
     };
     rewriteLinks(content, reading);
+    updateBar(reading, route);
 
-    document.title = documentTitle(reading.target, route.path ? reading.path : null);
-    content.classList.remove("hidden");
+    document.title = documentTitle(reading.target, reading.path);
+    $("#ghr-status").textContent =
+        "Loaded " + (reading.path || "the README") + " for " + reading.target.slug;
+
+    content.hidden = false;
+    // The article node is reused between files, so restart the entrance.
+    delete content.dataset.enter;
+    void content.offsetWidth;
+    content.dataset.enter = "true";
     syncAddressBar(route, reading);
+
+    // Hand the document to keyboard and screen reader users at its start.
+    content.focus({ preventScroll: true });
 
     // A fragment in the address bar has no target until the document is in the
     // DOM, so the browser has already tried (and failed) to scroll to it.
     requestAnimationFrame(() => {
         if (window.location.hash) scrollToHash();
         else window.scrollTo(0, 0);
+        setProgress(true);
     });
 };
 
 let documentTitle = (target, path) =>
-    (path ? path + " - " + target.slug : target.slug) + " - GitHub Read";
+    (path ? path + " \u00b7 " + target.slug : target.slug) + " \u2014 GitHub Reader";
 
-let showError = (message) => {
-    $("#ghr-loading").classList.add("hidden");
-    var content = $("#ghr-content");
-    content.innerHTML = "";
-
-    // Styled inline because .no-tw resets author styles on descendants.
-    var p = document.createElement("p");
-    p.style.cssText = "color:#b91c1c;font-weight:600;margin:0";
-    p.textContent = message;
-    content.appendChild(p);
-    content.classList.remove("hidden");
+/** Where the file on screen lives on github.com, for the bar and error states. */
+let githubUrl = (target, ref, path) => {
+    var base = "https://github.com/" + target.slug;
+    if (!path) return base + "#readme";
+    return base + "/blob/" + encodePath(ref || "HEAD") + "/" + encodePath(path);
 };
 
-let setReading = (on) => {
-    $("#ghr-search").classList.toggle("lg:h-screen", !on);
-    $("#ghr-view").classList.toggle("hidden", !on);
+let updateBar = (doc, route) => {
+    $("#ghr-repo").textContent = doc.target.slug;
+
+    var path = doc.path || "";
+    $("#ghr-path").textContent = path;
+    $("#ghr-path").title = path;
+    $("#ghr-path").hidden = !path;
+    $("#ghr-slash").hidden = !path;
+
+    // The default README comes with a branch nobody asked for, so only a ref
+    // that was actually in the address is worth showing.
+    var ref = route && route.ref ? route.ref : "";
+    $("#ghr-ref").textContent = ref;
+    $("#ghr-ref").title = ref ? "Branch or tag: " + ref : "";
+    $("#ghr-ref").hidden = !ref;
+
+    $("#ghr-github").href = githubUrl(doc.target, doc.ref, doc.path);
+};
+
+let showError = (message, route) => {
+    $("#ghr-loading").hidden = true;
+    $("#ghr-content").hidden = true;
+    $("#ghr-error").hidden = false;
+    $("#ghr-view").setAttribute("aria-busy", "false");
+    $("#ghr-error-msg").textContent = message;
+
+    var github = $("#ghr-error-github");
+    github.hidden = !(route && route.target);
+    if (route && route.target) github.href = githubUrl(route.target, route.ref, route.path);
+
+    // Nothing else on the screen explains the failure, so put the reader's
+    // attention on it.
+    $("#ghr-error").focus({ preventScroll: true });
+};
+
+/* ------------------------------------------------------------------ *
+ * Reading progress
+ * ------------------------------------------------------------------ */
+
+// A frame is already queued to paint the bar.
+let progressFrame = 0;
+
+// Whether the bar should follow the document on screen. Scroll events keep
+// arriving on the search screen and after a failure, where there is no
+// document to be part-way through.
+let progressOn = false;
+
+// How far the viewport has moved through the document, from 0 to 1. A document
+// short enough to need no scrolling is no distance through at all.
+let scrollFraction = () => {
+    var root = document.scrollingElement || document.documentElement;
+    var span = root.scrollHeight - root.clientHeight;
+    if (span <= 0) return 0;
+
+    var fraction = root.scrollTop / span;
+    return fraction < 0 ? 0 : fraction > 1 ? 1 : fraction;
+};
+
+// Scrolling fires far more often than the screen refreshes, so paint at most
+// once a frame and let the browser choose when that frame is.
+let updateProgress = () => {
+    if (progressFrame) return;
+    progressFrame = requestAnimationFrame(() => {
+        progressFrame = 0;
+        $("#ghr-progress").style.transform = "scaleX(" + (progressOn ? scrollFraction() : 0) + ")";
+    });
+};
+
+// Show the bar only while a document is on screen, and drop the last file's
+// position so a new file does not start part-read.
+let setProgress = (on) => {
+    progressOn = on;
+    $("#ghr-progress").dataset.active = on ? "true" : "false";
+    updateProgress();
 };
 
 /* ------------------------------------------------------------------ *
@@ -172,16 +261,18 @@ let loaded = () => {
 
 let applyRoute = (route) => {
     activeKey = routeKey(route);
+    currentRoute = route;
 
     if (!route.target) {
         // Keep whatever the user typed so it can be corrected in place.
         $("#github-url").value = route.q || "";
         unsetViewer();
-        if (route.q) sendToast(INVALID_REPO);
+        showFormError(route.q ? INVALID_REPO : "");
         return;
     }
 
     $("#github-url").value = route.target.slug;
+    showFormError("");
     setViewer(route);
 };
 
@@ -190,17 +281,38 @@ let navigate = (route, url) => {
     applyRoute(route);
 };
 
+let goHome = (event) => {
+    // Leave modified clicks alone: they mean "open somewhere else".
+    if (event && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+    if (event) event.preventDefault();
+
+    history.pushState({ q: "", ref: null, path: null }, "", document.location.pathname);
+    applyRoute({ q: "", target: null, ref: null, path: null });
+    $("#github-url").focus();
+};
+
 let searchAction = (e) => {
     e.preventDefault();
 
     var target = parseRepo($("#github-url").value);
     if (!target) {
-        sendToast(INVALID_REPO);
+        showFormError(INVALID_REPO);
+        $("#github-url").focus();
         return;
     }
 
+    showFormError("");
     $("#github-url").value = target.slug;
     navigate({ q: target.slug, target: target, ref: null, path: null });
+};
+
+// The examples on the search screen are just prefilled searches.
+let useExample = (event) => {
+    var example = event.target instanceof Element ? event.target.closest("[data-repo]") : null;
+    if (!example) return;
+
+    $("#github-url").value = example.dataset.repo;
+    $("#ghr-find").requestSubmit();
 };
 
 /**
@@ -244,9 +356,10 @@ let syncAddressBar = (route, doc) => {
  * ------------------------------------------------------------------ */
 
 let setViewer = (route) => {
-    setReading(true);
+    setView(true);
+    updateBar({ target: route.target, ref: route.ref, path: route.path }, route);
     document.title = documentTitle(route.target, route.path);
-    showLoading();
+    showLoading(route.target);
 
     fetchDocument(route)
         .then((result) => {
@@ -255,15 +368,25 @@ let setViewer = (route) => {
         .catch((error) => {
             if (error.name === "AbortError") return; // superseded by a newer navigation
             console.error(error);
-            showError(error.message);
+            showError(error.message, route);
         });
 };
 
+let retry = () => {
+    if (currentRoute && currentRoute.target) setViewer(currentRoute);
+};
+
 let unsetViewer = () => {
-    setReading(false);
+    setView(false);
     document.title = DEFAULT_TITLE;
     reading = null;
-    showLoading();
+    $("#ghr-status").textContent = "";
+    $("#ghr-view").removeAttribute("aria-busy");
+    $("#ghr-loading").hidden = true;
+    $("#ghr-error").hidden = true;
+    $("#ghr-content").hidden = true;
+    $("#ghr-content").innerHTML = "";
+    setProgress(false);
 };
 
 let fetchDocument = async (route) => {

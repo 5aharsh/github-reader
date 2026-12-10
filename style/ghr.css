@@ -1,17 +1,997 @@
-/* The reader renders GitHub-flavoured markdown, so dial Tailwind's preflight
-   back out inside the content pane and keep wide READMEs scrollable. */
-.no-tw * {
-    all: revert;
+/* ==========================================================================
+   GitHub Reader
+
+   One palette for both the chrome and the reading surface. Everything below
+   the tokens is hand-written: the shell is small enough not to need a
+   utility framework, and the markdown pane keeps github-markdown-css for
+   element coverage while borrowing these colours through its custom
+   properties.
+   ========================================================================== */
+
+:root {
+    color-scheme: light dark;
+
+    --page: #f4f5f7;
+    --paper: #ffffff;
+    --ink: #1f2328;
+    --ink-strong: #111827;
+    --ink-muted: #5b6470;
+    --line: #e4e7eb;
+    --line-strong: #cbd2da;
+    --subtle: #f6f8fa;
+    --code-bg: #f3f5f8;
+
+    --accent: #1d4ed8;
+    --accent-hover: #1e40af;
+    --on-accent: #ffffff;
+    --accent-soft: rgba(29, 78, 216, 0.1);
+    --danger: #b42318;
+    --focus: #2563eb;
+
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --shadow: 0 1px 3px rgba(16, 24, 40, 0.05), 0 14px 34px -16px rgba(16, 24, 40, 0.22);
+
+    --bar-height: 58px;
+    --paper-width: 832px;
 }
 
-.no-tw img {
+@media (prefers-color-scheme: dark) {
+    :root {
+        --page: #070b14;
+        --paper: #0d1117;
+        --ink: #dfe6ee;
+        --ink-strong: #f0f6fc;
+        --ink-muted: #9aa5b1;
+        --line: #1e2733;
+        --line-strong: #333d4b;
+        --subtle: #131a24;
+        --code-bg: #161d27;
+
+        --accent: #6ea8fe;
+        --accent-hover: #a5c8ff;
+        --on-accent: #071018;
+        --accent-soft: rgba(110, 168, 254, 0.14);
+        --danger: #fca5a5;
+        --focus: #6ea8fe;
+
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
+        --shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 18px 40px -18px rgba(0, 0, 0, 0.7);
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Base
+   -------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+}
+
+@supports (scrollbar-width: thin) {
+    html {
+        scrollbar-width: thin;
+        scrollbar-color: var(--line-strong) transparent;
+    }
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--page);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+    background-color: var(--accent-soft);
+    color: var(--ink-strong);
+}
+
+:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.ghr-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Reading progress
+   -------------------------------------------------------------------------- */
+
+#ghr-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    z-index: 60;
+    background-color: var(--accent);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 100ms linear, opacity 150ms ease-out;
+}
+
+#ghr-progress[data-active="true"] {
+    opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   Reader bar
+   -------------------------------------------------------------------------- */
+
+.ghr-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background-color: var(--page);
+    border-bottom: 1px solid var(--line);
+}
+
+.ghr-bar-inner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: min(100%, var(--paper-width));
+    min-height: var(--bar-height);
+    margin: 0 auto;
+    padding: 6px 20px;
+}
+
+.ghr-wordmark {
+    flex: 0 0 auto;
+    padding: 4px 0;
+    color: var(--ink-strong);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: -0.012em;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.ghr-wordmark:hover {
+    color: var(--accent);
+}
+
+/* Keep the way home visually apart from the repository context beside it. */
+@media (min-width: 561px) {
+    .ghr-wordmark {
+        padding-right: 16px;
+        border-right: 1px solid var(--line);
+    }
+}
+
+.ghr-crumbs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+}
+
+.ghr-repo {
+    flex: 0 0 auto;
+    max-width: 60%;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-strong);
+    font-weight: 600;
+}
+
+.ghr-slash {
+    flex: 0 0 auto;
+    color: var(--line-strong);
+    font-variant-numeric: tabular-nums;
+}
+
+.ghr-path {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.ghr-ref {
+    flex: 0 0 auto;
+    max-width: 11rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background-color: var(--subtle);
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.ghr-github {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    padding: 7px 10px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+
+.ghr-github:hover {
+    color: var(--ink-strong);
+    background-color: var(--subtle);
+    border-color: var(--line);
+}
+
+.ghr-github-icon {
+    width: 15px;
+    height: 15px;
+}
+
+/* --------------------------------------------------------------------------
+   Landing
+   -------------------------------------------------------------------------- */
+
+.ghr-hero {
+    display: grid;
+    align-content: center;
+    min-height: 100svh;
+    padding: clamp(40px, 9vh, 104px) 20px;
+}
+
+.ghr-hero-inner {
+    width: min(100%, 34rem);
+    margin: 0 auto;
+}
+
+.ghr-title {
+    margin: 0;
+    color: var(--ink-strong);
+    font-size: clamp(2rem, 6.5vw, 2.75rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+}
+
+.ghr-lede {
+    max-width: 42ch;
+    margin: 14px 0 30px;
+    color: var(--ink-muted);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+}
+
+.ghr-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    background-color: var(--paper);
+    box-shadow: var(--shadow-sm);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.ghr-field:hover {
+    border-color: var(--ink-muted);
+}
+
+.ghr-field:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.ghr-field-icon {
+    position: absolute;
+    left: 17px;
+    width: 18px;
+    height: 18px;
+    color: var(--ink-muted);
+    pointer-events: none;
+}
+
+#github-url {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 58px;
+    padding: 0 94px 0 47px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+    caret-color: var(--accent);
+    outline: none;
+}
+
+#github-url::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+}
+
+#github-url[aria-invalid="true"] {
+    color: var(--danger);
+}
+
+.ghr-go {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    bottom: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 68px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 9px;
+    background-color: var(--accent);
+    color: var(--on-accent);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.ghr-go:hover {
+    background-color: var(--accent-hover);
+}
+
+.ghr-go:active {
+    transform: translateY(1px);
+}
+
+.ghr-go:focus-visible {
+    outline: 2px solid var(--paper);
+    outline-offset: -4px;
+}
+
+.ghr-hint,
+.ghr-examples {
+    margin: 14px 2px 0;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+    line-height: 1.55;
+}
+
+.ghr-examples {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.4em;
+    margin-top: 22px;
+}
+
+.ghr-example {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.ghr-example:hover {
+    color: var(--accent-hover);
+    text-decoration-thickness: 2px;
+}
+
+.ghr-form-error {
+    margin: 12px 2px 0;
+    color: var(--danger);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+   Reading surface
+   -------------------------------------------------------------------------- */
+
+.ghr-reader {
+    width: min(100%, var(--paper-width));
+    margin: 0 auto;
+    padding: 28px 20px 120px;
+}
+
+.ghr-loading {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 14px;
+    min-height: 55svh;
+    color: var(--ink-muted);
+}
+
+.ghr-spinner {
+    width: 26px;
+    height: 26px;
+    color: var(--accent);
+    animation: ghr-spin 900ms linear infinite;
+}
+
+.ghr-loading-label {
+    margin: 0;
+    font-size: 0.9375rem;
+}
+
+#ghr-content,
+.ghr-error-card {
+    background-color: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+}
+
+#ghr-content {
+    max-width: 100%;
+    padding: clamp(18px, 4.2vw, 40px);
+
+    /* Hand the markdown engine the same palette as the chrome. */
+    --color-canvas-default: var(--paper);
+    --color-canvas-subtle: var(--subtle);
+    --color-fg-default: var(--ink);
+    --color-fg-muted: var(--ink-muted);
+    --color-fg-subtle: var(--ink-muted);
+    --color-border-default: var(--line);
+    --color-border-muted: var(--line);
+    --color-neutral-muted: var(--code-bg);
+    --color-accent-fg: var(--accent);
+    --color-accent-emphasis: var(--accent);
+
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 1.0625rem;
+    line-height: 1.72;
+}
+
+#ghr-content:focus,
+#ghr-content:focus-visible {
+    outline: none;
+}
+
+#ghr-content[data-enter="true"] {
+    animation: ghr-paper-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+#ghr-content > *:first-child {
+    margin-top: 0 !important;
+}
+
+#ghr-content > *:last-child {
+    margin-bottom: 0 !important;
+}
+
+#ghr-content [id] {
+    scroll-margin-top: calc(var(--bar-height) + 16px);
+}
+
+#ghr-content h1,
+#ghr-content h2,
+#ghr-content h3,
+#ghr-content h4,
+#ghr-content h5,
+#ghr-content h6 {
+    color: var(--ink-strong);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+}
+
+#ghr-content h1 {
+    margin: 0 0 0.65em;
+    padding-bottom: 0.35em;
+    border-bottom: 1px solid var(--line);
+    font-size: 1.85em;
+    font-weight: 750;
+}
+
+#ghr-content h2 {
+    margin: 2.1em 0 0.6em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid var(--line);
+    font-size: 1.375em;
+}
+
+#ghr-content h3 {
+    margin: 1.9em 0 0.5em;
+    font-size: 1.125em;
+}
+
+#ghr-content h4 {
+    margin: 1.7em 0 0.45em;
+    font-size: 1em;
+}
+
+#ghr-content h5,
+#ghr-content h6 {
+    margin: 1.5em 0 0.4em;
+    font-size: 0.9375em;
+    color: var(--ink-muted);
+}
+
+#ghr-content p,
+#ghr-content li,
+#ghr-content blockquote,
+#ghr-content dd {
+    line-height: 1.72;
+}
+
+#ghr-content p {
+    margin: 0 0 1.05em;
+    text-wrap: pretty;
+}
+
+#ghr-content a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+    text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+#ghr-content a:hover {
+    color: var(--accent-hover);
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 2px;
+}
+
+#ghr-content strong {
+    color: var(--ink-strong);
+    font-weight: 650;
+}
+
+#ghr-content ul,
+#ghr-content ol {
+    margin: 0 0 1.05em;
+    padding-left: 1.55em;
+}
+
+#ghr-content li + li {
+    margin-top: 0.32em;
+}
+
+#ghr-content li > p {
+    margin-bottom: 0.45em;
+}
+
+#ghr-content li::marker {
+    color: var(--ink-muted);
+}
+
+#ghr-content blockquote {
+    margin: 0 0 1.2em;
+    padding: 0.15em 1.1em;
+    border-left: 2px solid var(--line-strong);
+    color: var(--ink-muted);
+}
+
+#ghr-content blockquote > :last-child {
+    margin-bottom: 0;
+}
+
+#ghr-content hr {
+    height: 1px;
+    margin: 2.2em 0;
+    border: 0;
+    background-color: var(--line);
+}
+
+#ghr-content code,
+#ghr-content tt {
+    padding: 0.14em 0.36em;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background-color: var(--code-bg);
+    font-size: 0.875em;
+}
+
+#ghr-content pre {
+    margin: 0 0 1.25em;
+    padding: 1em 1.15em;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background-color: var(--code-bg);
+    font-size: 0.8125em;
+    line-height: 1.65;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+#ghr-content pre code {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    font-size: inherit;
+}
+
+#ghr-content img {
     max-width: 100%;
     height: auto;
+    border-radius: 4px;
 }
 
-.no-tw pre,
-.no-tw table {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
+#ghr-content table {
+    margin: 0 0 1.3em;
+    font-size: 0.9375em;
+}
+
+#ghr-content th,
+#ghr-content td {
+    padding: 0.5em 0.85em;
+    border-color: var(--line);
+}
+
+#ghr-content thead th {
+    background-color: var(--subtle);
+    color: var(--ink-strong);
+}
+
+#ghr-content details {
+    margin: 0 0 1.1em;
+    padding: 0.7em 1em;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background-color: var(--subtle);
+}
+
+#ghr-content summary {
+    font-weight: 600;
+    color: var(--ink-strong);
+    cursor: pointer;
+}
+
+#ghr-content kbd {
+    padding: 0.15em 0.4em;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background-color: var(--subtle);
+    color: var(--ink);
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+    font-size: 0.8125em;
+}
+
+#ghr-content mark {
+    background-color: var(--accent-soft);
+    color: var(--ink-strong);
+}
+
+/* --------------------------------------------------------------------------
+   Failure state
+   -------------------------------------------------------------------------- */
+
+.ghr-error {
+    max-width: 34rem;
+    margin: 7vh auto 0;
+}
+
+.ghr-error:focus,
+.ghr-error:focus-visible {
+    outline: none;
+}
+
+.ghr-error-card {
+    padding: clamp(24px, 5vw, 38px);
+}
+
+.ghr-error-icon {
+    width: 24px;
+    height: 24px;
+    color: var(--danger);
+}
+
+.ghr-error-card h1 {
+    margin: 14px 0 8px;
+    color: var(--ink-strong);
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+}
+
+.ghr-error-msg {
+    margin: 0 0 24px;
+    color: var(--ink-muted);
+    line-height: 1.6;
+    text-wrap: pretty;
+}
+
+.ghr-error-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.ghr-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.ghr-btn-primary {
+    background-color: var(--accent);
+    color: var(--on-accent);
+}
+
+.ghr-btn-primary:hover {
+    background-color: var(--accent-hover);
+}
+
+.ghr-btn-ghost {
+    border-color: var(--line-strong);
+    background-color: var(--paper);
+    color: var(--ink);
+}
+
+.ghr-btn-ghost:hover {
+    border-color: var(--ink-muted);
+    background-color: var(--subtle);
+}
+
+/* --------------------------------------------------------------------------
+   Motion
+   -------------------------------------------------------------------------- */
+
+@keyframes ghr-spin {
+    to {
+        transform: rotate(1turn);
+    }
+}
+
+@keyframes ghr-paper-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    #ghr-progress,
+    .ghr-field,
+    .ghr-go,
+    .ghr-github,
+    .ghr-btn {
+        transition: none;
+    }
+
+    .ghr-spinner {
+        animation: none;
+    }
+
+    #ghr-content[data-enter="true"] {
+        animation: none;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Small screens
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+    .ghr-bar-inner {
+        gap: 10px;
+        padding: 6px 14px;
+    }
+
+    .ghr-github {
+        padding: 8px;
+    }
+
+    .ghr-github-text {
+        display: none;
+    }
+
+    .ghr-reader {
+        padding: 14px 12px 88px;
+    }
+
+    #ghr-content {
+        border-radius: 12px;
+        font-size: 1rem;
+        line-height: 1.7;
+    }
+
+    #ghr-content h1 {
+        font-size: 1.7em;
+    }
+
+    #ghr-content h2 {
+        font-size: 1.3em;
+    }
+
+    .ghr-error {
+        margin-top: 4vh;
+    }
+}
+
+/* Two rows on phones: the wordmark and the GitHub link keep their places while
+   the repository and file get the full width beneath them. */
+@media (max-width: 560px) {
+    :root {
+        --bar-height: 70px;
+    }
+
+    .ghr-bar-inner {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 2px 10px;
+        padding: 7px 14px;
+        min-height: 0;
+    }
+
+    .ghr-wordmark {
+        grid-area: 1 / 1;
+        padding: 0;
+    }
+
+    .ghr-github {
+        grid-area: 1 / 2;
+        min-width: 34px;
+        min-height: 34px;
+        justify-content: center;
+        padding: 7px;
+    }
+
+    .ghr-crumbs {
+        grid-area: 2 / 1 / 3 / -1;
+        gap: 5px;
+    }
+
+    .ghr-path {
+        flex: 1 1 auto;
+    }
+
+    .ghr-ref {
+        max-width: 8rem;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Print
+   -------------------------------------------------------------------------- */
+
+@media print {
+    :root {
+        color-scheme: light;
+
+        --page: #ffffff;
+        --paper: #ffffff;
+        --ink: #111111;
+        --ink-strong: #000000;
+        --ink-muted: #444444;
+        --line: #d7dbe0;
+        --line-strong: #bfc5cc;
+        --subtle: #f6f8fa;
+        --code-bg: #f3f5f8;
+        --accent: #111111;
+        --on-accent: #ffffff;
+    }
+
+    @page {
+        margin: 16mm 14mm;
+    }
+
+    body {
+        background: #ffffff;
+        color: var(--ink);
+    }
+
+    .ghr-bar,
+    #ghr-progress,
+    .ghr-hero,
+    .ghr-loading,
+    .ghr-error,
+    .ghr-sr-only {
+        display: none !important;
+    }
+
+    .ghr-reader {
+        width: auto;
+        padding: 0;
+    }
+
+    #ghr-content {
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        font-size: 11pt;
+        line-height: 1.5;
+        --color-canvas-default: #ffffff;
+        --color-canvas-subtle: #f6f8fa;
+        --color-fg-default: #111111;
+        --color-fg-muted: #444444;
+        --color-border-default: #d0d7de;
+        --color-border-muted: #d0d7de;
+        --color-neutral-muted: #f3f5f8;
+        --color-accent-fg: #111111;
+    }
+
+    #ghr-content pre,
+    #ghr-content table,
+    #ghr-content img {
+        max-width: 100%;
+    }
+
+    #ghr-content h1,
+    #ghr-content h2,
+    #ghr-content h3 {
+        break-after: avoid;
+    }
+
+    #ghr-content pre,
+    #ghr-content table,
+    #ghr-content blockquote,
+    #ghr-content img {
+        break-inside: avoid;
+    }
+
+    #ghr-content a {
+        color: inherit;
+        text-decoration: underline;
+    }
 }
