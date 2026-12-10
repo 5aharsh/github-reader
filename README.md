@@ -10,11 +10,17 @@ Paste `owner/repo` (or a whole GitHub URL) and hit Go. The repository's default 
 rendered with [markdown-it](https://github.com/markdown-it/markdown-it) and sanitised with
 [DOMPurify](https://github.com/cure53/DOMPurify) before it reaches the page.
 
-The search lives in the `?q=` query string, so any view is linkable and the browser's
-back/forward buttons move between READMEs.
+Links to other Markdown files in the same repository open in the reader too, whether they
+are relative (`docs/setup.md`) or full GitHub blob URLs, so a README's documentation can be
+read without leaving the page. Everything else still opens on GitHub in a new tab.
+
+The search and the open file live in the `?q=`, `path=` and `ref=` query string, so any view
+is linkable and the browser's back/forward buttons move between files. The `ref` is the
+branch, tag or commit the file was read from, and is left out for the default branch.
 
 ## Features
 - [x] Pull the default README to the reader
+- [x] Follow links to other Markdown files without leaving the reader
 - [x] Rewrite relative image and link paths so they resolve against the repository
 - [x] Sanitise README HTML before rendering it
 - [x] Report missing repositories and rate limiting instead of spinning forever

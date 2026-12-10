@@ -5,8 +5,12 @@ const $ = document.querySelector.bind(document);
 const USER_RE = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
 const REPO_RE = /^[A-Za-z0-9._-]+$/;
 
+// Links to these files stay in the reader; everything else is GitHub's job.
+const MARKDOWN_RE = /\.(?:md|markdown)$/i;
+
 const INVALID_REPO = "Enter a repository as owner/name";
 const DEFAULT_TITLE = "Home - GitHub Read";
+const API_HEADERS = { Accept: "application/vnd.github+json" };
 
 const md = markdownit({
     breaks: false,
@@ -15,9 +19,17 @@ const md = markdownit({
     typographer: true,
 });
 
-// Tracks the in-flight README request so a fast second search cannot be
+// Tracks the in-flight request so a fast second navigation cannot be
 // overwritten by a slower first one.
 let inFlight = null;
+
+// The file on screen, as { target, ref, path }. Relative links resolve against
+// it, so it is kept apart from whatever the address bar happens to show.
+let reading = null;
+
+// Canonical key of the route on screen. Anchor clicks and back/forward land on
+// the same route often enough that reloading it would be wasteful.
+let activeKey = null;
 
 /**
  * Accepts "owner/repo", "owner/repo/", "https://github.com/owner/repo" and
@@ -69,20 +81,37 @@ let showLoading = () => {
     content.innerHTML = "";
 };
 
-let showContent = (markdown, data) => {
+let showContent = (markdown, data, route) => {
     $("#ghr-loading").classList.add("hidden");
 
-    // READMEs are untrusted input: sanitise before it touches the DOM.
+    // Markdown is untrusted input: sanitise before it touches the DOM.
     var content = $("#ghr-content");
     content.innerHTML = DOMPurify.sanitize(md.render(markdown));
     addHeadingAnchors(content);
-    rewriteLinks(content, data);
-    content.classList.remove("hidden");
 
-    // A fragment in the address bar has no target until the README is in the
+    reading = {
+        target: route.target,
+        // A ref in the route may be a guess taken from a blob link, while the
+        // response states the branch the file really came from.
+        ref: documentRef(data) || route.ref,
+        path: data.path || route.path,
+    };
+    rewriteLinks(content, reading);
+
+    document.title = documentTitle(reading.target, route.path ? reading.path : null);
+    content.classList.remove("hidden");
+    syncAddressBar(route, reading);
+
+    // A fragment in the address bar has no target until the document is in the
     // DOM, so the browser has already tried (and failed) to scroll to it.
-    requestAnimationFrame(scrollToHash);
+    requestAnimationFrame(() => {
+        if (window.location.hash) scrollToHash();
+        else window.scrollTo(0, 0);
+    });
 };
+
+let documentTitle = (target, path) =>
+    (path ? path + " - " + target.slug : target.slug) + " - GitHub Read";
 
 let showError = (message) => {
     $("#ghr-loading").classList.add("hidden");
@@ -106,32 +135,59 @@ let setReading = (on) => {
  * Routing
  * ------------------------------------------------------------------ */
 
-// Remembers which README is on screen. Anchor clicks change the fragment and
-// fire popstate too, but they must not reload the README we are already reading.
-let activeQuery = null;
+// A route is a repository plus the file in it: the path is relative to the
+// repository root and the ref is the branch, tag or commit it was read at.
+let routeFromParams = (params) => {
+    var q = params.get("q");
+    return {
+        q: q,
+        target: parseRepo(q),
+        ref: params.get("ref") || null,
+        path: params.get("path") || null,
+    };
+};
+
+let routeKey = (route) =>
+    [route.target ? route.target.slug : route.q || "", route.ref || "", route.path || ""].join("\u0000");
+
+let routeUrl = (route) => {
+    var params = new URLSearchParams();
+    params.set("q", route.target.slug);
+    if (route.path) {
+        params.set("path", route.path);
+        if (route.ref) params.set("ref", route.ref);
+    }
+    return "?" + params.toString();
+};
 
 let loaded = () => {
-    var q = new URL(document.location).searchParams.get("q");
-    if (activeQuery !== null && q === activeQuery) {
+    var route = routeFromParams(new URL(document.location).searchParams);
+    if (activeKey !== null && routeKey(route) === activeKey) {
         scrollToHash();
         return;
     }
 
-    activeQuery = q;
-    applyRoute(q);
+    applyRoute(route);
 };
 
-let applyRoute = (q) => {
-    var target = parseRepo(q);
-    if (target) {
-        $("#github-url").value = target.slug;
-        setViewer(target);
-    } else {
+let applyRoute = (route) => {
+    activeKey = routeKey(route);
+
+    if (!route.target) {
         // Keep whatever the user typed so it can be corrected in place.
-        $("#github-url").value = q || "";
+        $("#github-url").value = route.q || "";
         unsetViewer();
-        if (q) sendToast(INVALID_REPO);
+        if (route.q) sendToast(INVALID_REPO);
+        return;
     }
+
+    $("#github-url").value = route.target.slug;
+    setViewer(route);
+};
+
+let navigate = (route, url) => {
+    history.pushState({ q: route.q, ref: route.ref, path: route.path }, "", url || routeUrl(route));
+    applyRoute(route);
 };
 
 let searchAction = (e) => {
@@ -144,30 +200,60 @@ let searchAction = (e) => {
     }
 
     $("#github-url").value = target.slug;
-    var currentUrl = new URL(window.location);
-    currentUrl.searchParams.set("q", target.slug);
-    currentUrl.hash = "";
-    activeQuery = target.slug;
-    history.pushState({ q: target.slug }, "", currentUrl);
+    navigate({ q: target.slug, target: target, ref: null, path: null });
+};
 
-    setViewer(target);
+/**
+ * Reader links carry their route in the query string, so they keep working as
+ * ordinary links (copy, open in a new tab). They are marked when rewritten so
+ * in-file anchors and ordinary links are never mistaken for one.
+ */
+let followLink = (event) => {
+    // Leave modified clicks alone: they mean "open somewhere else".
+    if (event.defaultPrevented || event.button !== 0) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    var target = event.target instanceof Element ? event.target.closest("a[data-ghr-reader]") : null;
+    if (!target) return;
+
+    var route = routeFromParams(new URL(target.href).searchParams);
+    if (!route.target) return;
+
+    event.preventDefault();
+    var url = new URL(routeUrl(route), document.location);
+    url.hash = target.hash;
+    navigate(route, url);
+};
+
+// Blob links do not separate the ref from the path, so a fetch can correct
+// both. Show the corrected route without adding a history entry, and leave the
+// short ?q= address of the default README alone.
+let syncAddressBar = (route, doc) => {
+    if (!route.path) return;
+    if (route.path === doc.path && route.ref === doc.ref) return;
+
+    var canonical = { q: doc.target.slug, target: doc.target, ref: doc.ref, path: doc.path };
+    var url = new URL(window.location);
+    url.search = routeUrl(canonical);
+    history.replaceState(history.state, "", url);
+    activeKey = routeKey(canonical);
 };
 
 /* ------------------------------------------------------------------ *
  * Loading and rendering
  * ------------------------------------------------------------------ */
 
-let setViewer = (target) => {
+let setViewer = (route) => {
     setReading(true);
-    document.title = target.slug + " - GitHub Read";
+    document.title = documentTitle(route.target, route.path);
     showLoading();
 
-    fetchReadme(target)
+    fetchDocument(route)
         .then((result) => {
-            showContent(result.markdown, result.data);
+            showContent(result.markdown, result.data, route);
         })
         .catch((error) => {
-            if (error.name === "AbortError") return; // superseded by a newer search
+            if (error.name === "AbortError") return; // superseded by a newer navigation
             console.error(error);
             showError(error.message);
         });
@@ -176,43 +262,94 @@ let setViewer = (target) => {
 let unsetViewer = () => {
     setReading(false);
     document.title = DEFAULT_TITLE;
+    reading = null;
     showLoading();
 };
 
-let fetchReadme = async (target) => {
+let fetchDocument = async (route) => {
     if (inFlight) inFlight.abort();
     var controller = new AbortController();
     inFlight = controller;
 
-    var response = await fetch(
-        "https://api.github.com/repos/" + target.user + "/" + target.repo + "/readme",
-        {
-            signal: controller.signal,
-            headers: { Accept: "application/vnd.github+json" },
-        }
-    );
+    var data = route.path
+        ? await fetchContents(route.target, route.ref, route.path, controller)
+        : await fetchReadme(route.target, controller);
 
-    if (!response.ok) throw apiError(response, target);
-
-    var data = await response.json();
-    var markdown;
-
-    if (data.encoding === "base64" && data.content) {
-        markdown = b64DecodeUnicode(data.content);
-    } else if (data.download_url) {
-        // READMEs over 1 MB come back with an empty body.
-        var raw = await fetch(data.download_url, { signal: controller.signal });
-        if (!raw.ok) throw new Error("Couldn't download the README for " + target.slug);
-        markdown = await raw.text();
-    } else {
-        throw new Error("Couldn't read the README for " + target.slug);
-    }
-
-    return { markdown: markdown, data: data };
+    return { markdown: await readMarkdown(data, route.target, controller), data: data };
 };
 
-let apiError = (response, target) => {
+let repoApi = (target) => "https://api.github.com/repos/" + target.user + "/" + target.repo;
+
+let fetchReadme = async (target, controller) => {
+    var response = await fetch(repoApi(target) + "/readme", {
+        signal: controller.signal,
+        headers: API_HEADERS,
+    });
+
+    if (!response.ok) throw apiError(response, target);
+    return response.json();
+};
+
+/**
+ * Reads one file by path. A 404 is not always fatal: a ref taken from a blob
+ * link may contain slashes, so the caller can retry with a longer ref.
+ */
+let fetchContents = async (target, ref, path, controller) => {
+    var requested = path;
+    var attempts = 0;
+
+    for (;;) {
+        var data = await contentsAt(target, ref, path, controller);
+        if (data) return data;
+
+        var slash = path.indexOf("/");
+        if (!ref || slash < 0 || attempts >= 2) {
+            throw new Error(
+                "Couldn't find " + requested + " in " + target.slug + ". Check the path and the branch."
+            );
+        }
+
+        ref = ref + "/" + path.slice(0, slash);
+        path = path.slice(slash + 1);
+        attempts += 1;
+    }
+};
+
+let contentsAt = async (target, ref, path, controller) => {
+    var url = repoApi(target) + "/contents/" + encodePath(path);
+    if (ref) url += "?ref=" + encodeURIComponent(ref);
+
+    var response = await fetch(url, { signal: controller.signal, headers: API_HEADERS });
+    if (response.status === 404) return null;
+    if (!response.ok) throw apiError(response, target, path);
+
+    var data = await response.json();
+    if (Array.isArray(data)) {
+        throw new Error(path + " is a folder, not a Markdown file.");
+    }
+    return data;
+};
+
+let readMarkdown = async (data, target, controller) => {
+    if (data.encoding === "base64" && data.content) {
+        return b64DecodeUnicode(data.content);
+    }
+
+    if (data.download_url) {
+        // Files over 1 MB come back with an empty body.
+        var raw = await fetch(data.download_url, { signal: controller.signal });
+        if (!raw.ok) throw new Error("Couldn't download " + (data.path || "the README") + " for " + target.slug);
+        return raw.text();
+    }
+
+    throw new Error("Couldn't read " + (data.path || "the README") + " for " + target.slug);
+};
+
+let apiError = (response, target, path) => {
     if (response.status === 404) {
+        if (path) {
+            return new Error("Couldn't find " + path + " in " + target.slug + ". Check the path and the branch.");
+        }
         return new Error("Couldn't find " + target.slug + ". Check the owner and repository name.");
     }
 
@@ -228,50 +365,176 @@ let apiError = (response, target) => {
         return new Error("GitHub's API rate limit was hit. Try again later.");
     }
 
-    return new Error("GitHub returned an error (" + response.status + ") for " + target.slug + ".");
+    var what = path ? path + " in " + target.slug : target.slug;
+    return new Error("GitHub returned an error (" + response.status + ") for " + what + ".");
 };
 
 /**
- * Relative paths in a README are relative to the file on GitHub. Rewrite them
- * so images load from raw.githubusercontent.com and links open the blob view.
+ * The default README does not name the branch it came from, but both its API
+ * url and its html_url do. Prefer the API url: it survives paths with spaces.
  */
-let rewriteLinks = (root, data) => {
-    if (!data || !data.path) return;
+let documentRef = (data) => {
+    if (data.url) {
+        try {
+            var ref = new URL(data.url).searchParams.get("ref");
+            if (ref) return ref;
+        } catch (error) {
+            // Fall through to html_url.
+        }
+    }
 
-    var blobBase = data.html_url
-        ? data.html_url.slice(0, data.html_url.length - data.path.length)
-        : null;
-    var rawBase = data.download_url
-        ? data.download_url.slice(0, data.download_url.length - data.path.length)
-        : null;
+    if (!data.html_url || !data.path) return null;
+    var blob = data.html_url.slice(0, data.html_url.length - data.path.length);
+    var marker = blob.lastIndexOf("/blob/");
+    if (marker < 0) return null;
+
+    return safeDecode(blob.slice(marker + "/blob/".length).replace(/\/$/, ""));
+};
+
+/* ------------------------------------------------------------------ *
+ * Link rewriting
+ * ------------------------------------------------------------------ */
+
+let repoPath = (doc) => doc.target.user + "/" + doc.target.repo + "/";
+
+let blobBaseFor = (doc) =>
+    doc.ref ? "https://github.com/" + repoPath(doc) + "blob/" + encodePath(doc.ref) + "/" : null;
+
+let rawBaseFor = (doc) =>
+    doc.ref ? "https://raw.githubusercontent.com/" + repoPath(doc) + encodePath(doc.ref) + "/" : null;
+
+/**
+ * Relative links in a Markdown file are relative to that file on GitHub, so
+ * images have to load from raw.githubusercontent.com and other links have to
+ * point at the blob view. Markdown files in the same repository stay here.
+ */
+let rewriteLinks = (root, doc) => {
+    var blobBase = blobBaseFor(doc);
+    var rawBase = rawBaseFor(doc);
+    if (!blobBase) return;
 
     root.querySelectorAll("a[href]").forEach((a) => {
         var href = a.getAttribute("href");
         if (!href || href.startsWith("#")) return;
 
         // `README.md#usage` points back into the document already on screen.
-        var internalHash = sameDocumentHash(href, data.path);
+        var internalHash = sameDocumentHash(href, doc.path);
         if (internalHash) {
             a.setAttribute("href", internalHash);
             return;
         }
 
+        var reader = readerLink(href, doc);
+        if (reader) {
+            // A reader link stays in this tab, even if the author asked for one.
+            a.removeAttribute("target");
+            a.setAttribute("data-ghr-reader", "");
+            a.setAttribute("href", reader);
+            return;
+        }
+
         a.setAttribute("target", "_blank");
         a.setAttribute("rel", "noopener noreferrer");
-        if (isAbsolute(href) || !blobBase) return;
-        a.setAttribute("href", resolve(href, blobBase));
+        if (isAbsolute(href)) return;
+
+        var resolved = resolveInRepo(href, doc.path);
+        if (!resolved) return;
+        a.setAttribute("href", blobBase + encodePath(resolved.path) + resolved.search + resolved.hash);
     });
 
     root.querySelectorAll("img[src]").forEach((img) => {
         var src = img.getAttribute("src");
         img.setAttribute("loading", "lazy");
         if (!src || isAbsolute(src) || !rawBase) return;
-        img.setAttribute("src", resolve(src, rawBase));
+
+        var resolved = resolveInRepo(src, doc.path);
+        if (!resolved) return;
+        img.setAttribute("src", rawBase + encodePath(resolved.path) + resolved.search);
     });
 };
 
+/**
+ * Returns the reader url when `href` points at a Markdown file in the
+ * repository on screen, or null when the link belongs to GitHub.
+ */
+let readerLink = (href, doc) => {
+    var link = isAbsolute(href) ? repoBlobLink(href, doc) : resolveInRepo(href, doc.path);
+    if (!link || !link.path || !MARKDOWN_RE.test(link.path)) return null;
+
+    // Relative links keep the ref of the file they were found in.
+    var ref = link.ref === undefined ? doc.ref : link.ref;
+    return readerUrl(doc.target, ref, link.path, link.hash);
+};
+
+/**
+ * Parses https://github.com/owner/repo/blob/<ref>/<path> when it belongs to the
+ * repository on screen. Where the ref ends is a guess here: refs may contain
+ * slashes, so the fetch retries with longer refs if the first one 404s.
+ */
+let repoBlobLink = (href, doc) => {
+    var url;
+    try {
+        url = new URL(href);
+    } catch (error) {
+        return null;
+    }
+
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    if (url.hostname.toLowerCase().replace(/^www\./, "") !== "github.com") return null;
+
+    var match = /^\/([^/]+)\/([^/]+)\/blob\/(.+)$/.exec(url.pathname);
+    if (!match) return null;
+    if (match[1].toLowerCase() !== doc.target.user.toLowerCase()) return null;
+    if (match[2].toLowerCase() !== doc.target.repo.toLowerCase()) return null;
+
+    var tail = safeDecode(match[3]);
+    var ref = tail.split("/")[0];
+    var path = tail.slice(ref.length + 1);
+
+    // A link that names the branch already on screen leaves nothing to guess,
+    // even when that branch name contains slashes.
+    if (doc.ref && tail.startsWith(doc.ref + "/")) {
+        ref = doc.ref;
+        path = tail.slice(doc.ref.length + 1);
+    }
+
+    return { ref: ref, path: path, hash: url.hash || "" };
+};
+
+let readerUrl = (target, ref, path, hash) => {
+    var params = new URLSearchParams();
+    params.set("q", target.slug);
+    params.set("path", path);
+    if (ref) params.set("ref", ref);
+    return "?" + params.toString() + (hash || "");
+};
+
+/**
+ * Resolves a relative link against the directory of the file it appears in. A
+ * leading slash is the repository root, and `..` cannot climb above it.
+ */
+let resolveInRepo = (href, docPath) => {
+    var dir = docPath ? docPath.replace(/[^/]*$/, "") : "";
+
+    var url;
+    try {
+        url = new URL(href, "https://repo.invalid/" + encodePath(dir));
+    } catch (error) {
+        return null;
+    }
+
+    if (url.protocol !== "https:" || url.host !== "repo.invalid") return null;
+
+    return {
+        path: safeDecode(url.pathname.replace(/^\/+/, "")),
+        search: url.search,
+        hash: url.hash,
+    };
+};
+
 let sameDocumentHash = (href, path) => {
-    var documentUrl = new URL(path.replace(/^\/+/, ""), "https://github.invalid/");
+    var documentUrl = new URL(encodePath(path.replace(/^\/+/, "")), "https://github.invalid/");
+
     var target;
     try {
         target = new URL(href, documentUrl);
@@ -283,14 +546,20 @@ let sameDocumentHash = (href, path) => {
         return null;
     }
 
-    return target.hash || null;
+    // A link to the file already on screen is a link to the top of it.
+    return target.hash || "#";
 };
+
+let encodePath = (path) => path.split("/").map(encodeURIComponent).join("/");
 
 let isAbsolute = (url) => /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("//");
 
-let resolve = (url, base) => {
-    // A leading slash means repo root on GitHub, not site root.
-    return new URL(url.replace(/^\/+/, ""), base).href;
+let safeDecode = (value) => {
+    try {
+        return decodeURIComponent(value);
+    } catch (error) {
+        return value;
+    }
 };
 
 /* ------------------------------------------------------------------ *
