@@ -75,8 +75,13 @@ let showContent = (markdown, data) => {
     // READMEs are untrusted input: sanitise before it touches the DOM.
     var content = $("#ghr-content");
     content.innerHTML = DOMPurify.sanitize(md.render(markdown));
+    addHeadingAnchors(content);
     rewriteLinks(content, data);
     content.classList.remove("hidden");
+
+    // A fragment in the address bar has no target until the README is in the
+    // DOM, so the browser has already tried (and failed) to scroll to it.
+    requestAnimationFrame(scrollToHash);
 };
 
 let showError = (message) => {
@@ -101,8 +106,18 @@ let setReading = (on) => {
  * Routing
  * ------------------------------------------------------------------ */
 
+// Remembers which README is on screen. Anchor clicks change the fragment and
+// fire popstate too, but they must not reload the README we are already reading.
+let activeQuery = null;
+
 let loaded = () => {
     var q = new URL(document.location).searchParams.get("q");
+    if (activeQuery !== null && q === activeQuery) {
+        scrollToHash();
+        return;
+    }
+
+    activeQuery = q;
     applyRoute(q);
 };
 
@@ -131,6 +146,8 @@ let searchAction = (e) => {
     $("#github-url").value = target.slug;
     var currentUrl = new URL(window.location);
     currentUrl.searchParams.set("q", target.slug);
+    currentUrl.hash = "";
+    activeQuery = target.slug;
     history.pushState({ q: target.slug }, "", currentUrl);
 
     setViewer(target);
@@ -232,6 +249,13 @@ let rewriteLinks = (root, data) => {
         var href = a.getAttribute("href");
         if (!href || href.startsWith("#")) return;
 
+        // `README.md#usage` points back into the document already on screen.
+        var internalHash = sameDocumentHash(href, data.path);
+        if (internalHash) {
+            a.setAttribute("href", internalHash);
+            return;
+        }
+
         a.setAttribute("target", "_blank");
         a.setAttribute("rel", "noopener noreferrer");
         if (isAbsolute(href) || !blobBase) return;
@@ -246,11 +270,83 @@ let rewriteLinks = (root, data) => {
     });
 };
 
+let sameDocumentHash = (href, path) => {
+    var documentUrl = new URL(path.replace(/^\/+/, ""), "https://github.invalid/");
+    var target;
+    try {
+        target = new URL(href, documentUrl);
+    } catch (error) {
+        return null;
+    }
+
+    if (target.origin !== documentUrl.origin || target.pathname !== documentUrl.pathname) {
+        return null;
+    }
+
+    return target.hash || null;
+};
+
 let isAbsolute = (url) => /^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith("//");
 
 let resolve = (url, base) => {
     // A leading slash means repo root on GitHub, not site root.
     return new URL(url.replace(/^\/+/, ""), base).href;
+};
+
+/* ------------------------------------------------------------------ *
+ * Heading anchors
+ * ------------------------------------------------------------------ */
+
+// GitHub slugs headings by lowercasing the text, dropping punctuation and
+// turning spaces into hyphens. README tables of contents are written against
+// those slugs, so reproduce them here.
+let slugifyHeading = (text) => {
+    return text
+        .trim()
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\p{M}_ -]/gu, "")
+        .replace(/ /g, "-");
+};
+
+let addHeadingAnchors = (root) => {
+    var occurrences = Object.create(null);
+
+    root.querySelectorAll("h1, h2, h3, h4, h5, h6").forEach((heading) => {
+        if (heading.id) {
+            occurrences[heading.id] = 0;
+            return;
+        }
+
+        var base = slugifyHeading(heading.textContent);
+        if (!base) return;
+
+        var slug = base;
+        while (slug in occurrences) {
+            occurrences[base] += 1;
+            slug = base + "-" + occurrences[base];
+        }
+
+        occurrences[slug] = 0;
+        heading.id = slug;
+    });
+};
+
+let scrollToHash = () => {
+    if (!window.location.hash) return;
+
+    var id;
+    try {
+        id = decodeURIComponent(window.location.hash.slice(1));
+    } catch (error) {
+        id = window.location.hash.slice(1);
+    }
+
+    var target = document.getElementById(id);
+    if (!target && id.startsWith("user-content-")) {
+        target = document.getElementById(id.slice("user-content-".length));
+    }
+
+    if (target) target.scrollIntoView();
 };
 
 function b64DecodeUnicode(str) {
