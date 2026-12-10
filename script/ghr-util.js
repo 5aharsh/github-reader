@@ -8,6 +8,9 @@ const REPO_RE = /^[A-Za-z0-9._-]+$/;
 // Links to these files stay in the reader; everything else is GitHub's job.
 const MARKDOWN_RE = /\.(?:md|markdown)$/i;
 
+// The file tree becomes a collapsible panel above the document on narrow screens.
+const TREE_NARROW = "(max-width: 1023px)";
+
 const INVALID_REPO = "Enter a repository as owner/repo, or paste a GitHub URL.";
 const DEFAULT_TITLE = "GitHub Reader";
 const API_HEADERS = { Accept: "application/vnd.github+json" };
@@ -187,6 +190,15 @@ let showContent = (markdown, data, route) => {
     };
     rewriteLinks(content, reading);
     updateBar(reading, route);
+
+    // A document requested without a ref came from the default branch, which
+    // lets HEAD be recognized as the same tree when the address gains the ref.
+    if (!route.ref && reading.ref) treeDefaults.set(reading.target.slug, reading.ref);
+
+    // A blob link's ref can contain slashes, so the fetch sometimes corrects
+    // the branch. The tree follows the branch the file really came from.
+    if (route.ref && reading.ref !== route.ref) loadTree(reading.target, reading.ref);
+    markTreeCurrent(reading.target, reading.path);
 
     document.title = documentTitle(reading.target, reading.path);
     $("#ghr-status").textContent =
@@ -409,6 +421,10 @@ let followLink = (event) => {
     if (!route.target) return;
 
     event.preventDefault();
+
+    // On phones the tree sits above the document, so collapse it on the way in.
+    if (target.closest(".ghr-tree") && window.matchMedia(TREE_NARROW).matches) setTreeOpen(false);
+
     var url = new URL(routeUrl(route), document.location);
     url.hash = target.hash;
     navigate(route, url);
@@ -436,6 +452,8 @@ let setViewer = (route) => {
     setView(true);
     updateBar({ target: route.target, ref: route.ref, path: route.path }, route);
     document.title = documentTitle(route.target, route.path);
+    loadTree(route.target, route.ref);
+    markTreeCurrent(route.target, route.path);
     showLoading(route.target);
 
     fetchDocument(route)
@@ -545,6 +563,18 @@ let readMarkdown = async (data, target, controller) => {
     throw new Error("Couldn't read " + (data.path || "the README") + " for " + target.slug);
 };
 
+let rateLimitMessage = (response) => {
+    var reset = Number(response.headers.get("x-ratelimit-reset"));
+    if (reset > 0) {
+        var minutes = Math.max(1, Math.ceil((reset * 1000 - Date.now()) / 60000));
+        return (
+            "GitHub's API rate limit was hit. Try again in about " +
+            minutes + (minutes === 1 ? " minute." : " minutes.")
+        );
+    }
+    return "GitHub's API rate limit was hit. Try again later.";
+};
+
 let apiError = (response, target, path) => {
     if (response.status === 404) {
         if (path) {
@@ -554,15 +584,7 @@ let apiError = (response, target, path) => {
     }
 
     if (response.status === 403 || response.status === 429) {
-        var reset = Number(response.headers.get("x-ratelimit-reset"));
-        if (reset > 0) {
-            var minutes = Math.max(1, Math.ceil((reset * 1000 - Date.now()) / 60000));
-            return new Error(
-                "GitHub's API rate limit was hit. Try again in about " +
-                    minutes + (minutes === 1 ? " minute." : " minutes.")
-            );
-        }
-        return new Error("GitHub's API rate limit was hit. Try again later.");
+        return new Error(rateLimitMessage(response));
     }
 
     var what = path ? path + " in " + target.slug : target.slug;
@@ -760,6 +782,360 @@ let safeDecode = (value) => {
     } catch (error) {
         return value;
     }
+};
+
+/* ------------------------------------------------------------------ *
+ * Repository tree
+ * ------------------------------------------------------------------ */
+
+// The recursive tree endpoint returns the whole repository in one request,
+// unlike the contents endpoint which needs one per directory. Results are
+// kept for the life of the page so revisiting a branch spends nothing.
+let treeCache = new Map();
+let treeDefaults = new Map();
+let treeRequest = null;
+let treeView = null;
+let treeWanted = null;
+let treeFiles = new Map();
+let treeDirs = new Map();
+let treeOpenDirs = new Set();
+let treeLast = null;
+
+let treeKey = (target, ref) => target.slug + "\u0000" + (ref || "");
+
+let loadTree = (target, ref) => {
+    // The ref an address gains after load is often just the branch HEAD points
+    // at. Treat the two as one tree so history does not refetch or collapse it.
+    if (ref && treeDefaults.get(target.slug) === ref) ref = null;
+
+    var key = treeKey(target, ref);
+    treeLast = { target: target, ref: ref };
+
+    if (treeView && treeView.key === key) {
+        applyTreeCurrent();
+        return;
+    }
+
+    var cached = treeCache.get(key);
+    if (cached) {
+        if (treeRequest) {
+            treeRequest.controller.abort();
+            treeRequest = null;
+        }
+        renderTree(target, ref, key, cached);
+        return;
+    }
+
+    if (treeRequest && treeRequest.key === key) return;
+    if (treeRequest) treeRequest.controller.abort();
+
+    var controller = new AbortController();
+    treeRequest = { key: key, controller: controller };
+
+    showTreeLoading();
+
+    fetchTree(target, ref, controller)
+        .then((data) => {
+            if (!treeRequest || treeRequest.controller !== controller) return;
+            treeRequest = null;
+            treeCache.set(key, data);
+            renderTree(target, ref, key, data);
+        })
+        .catch((error) => {
+            if (error.name === "AbortError") return;
+            if (!treeRequest || treeRequest.controller !== controller) return;
+            treeRequest = null;
+            console.error(error);
+            showTreeError(error);
+        });
+};
+
+let fetchTree = async (target, ref, controller) => {
+    var url = repoApi(target) + "/git/trees/" + encodeURIComponent(ref || "HEAD") + "?recursive=1";
+    var response = await fetch(url, { signal: controller.signal, headers: API_HEADERS });
+    if (!response.ok) throw treeApiError(response);
+
+    var data = await response.json();
+    var entries = (Array.isArray(data.tree) ? data.tree : [])
+        .filter((entry) => entry && typeof entry.path === "string")
+        .map((entry) => ({ path: entry.path, type: entry.type }));
+
+    return { entries: entries, truncated: Boolean(data.truncated) };
+};
+
+let treeApiError = (response) => {
+    if (response.status === 404) return new Error("Couldn't read the file list for this branch.");
+    if (response.status === 403 || response.status === 429) return new Error(rateLimitMessage(response));
+    return new Error("GitHub returned an error (" + response.status + ") for the file list.");
+};
+
+/**
+ * Turns the flat entry list into folders and files. Directories are derived
+ * from the file paths, since git does not store empty ones anyway.
+ */
+let treeFromEntries = (entries) => {
+    var root = { name: "", path: "", dirs: new Map(), files: [] };
+
+    entries.forEach((entry) => {
+        if (!entry || typeof entry.path !== "string" || !entry.path) return;
+        if (entry.type === "tree") return;
+
+        var parts = entry.path.split("/").filter(Boolean);
+        var name = parts.pop();
+        if (!name) return;
+
+        var dir = root;
+        var walked = "";
+        parts.forEach((part) => {
+            walked = walked ? walked + "/" + part : part;
+            var child = dir.dirs.get(part);
+            if (!child) {
+                child = { name: part, path: walked, dirs: new Map(), files: [] };
+                dir.dirs.set(part, child);
+            }
+            dir = child;
+        });
+
+        dir.files.push({
+            name: name,
+            path: entry.path,
+            markdown: MARKDOWN_RE.test(name),
+        });
+    });
+
+    return root;
+};
+
+let treeNameOrder = (a, b) =>
+    a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" });
+
+const TREE_CHEVRON =
+    '<svg class="ghr-tree-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4.5 2.5 3.5 3.5-3.5 3.5"></path></svg>';
+
+let renderTree = (target, ref, key, data) => {
+    var root = treeFromEntries(data.entries);
+    var empty = !root.dirs.size && !root.files.length;
+
+    treeView = { key: key, target: target, ref: ref };
+    treeFiles = new Map();
+    treeDirs = new Map();
+    treeOpenDirs = new Set();
+
+    var nav = $("#ghr-tree-nav");
+    nav.textContent = "";
+    nav.setAttribute("aria-label", "Files in " + target.slug);
+    nav.hidden = empty;
+
+    if (!empty) {
+        var list = document.createElement("ul");
+        list.className = "ghr-tree-list";
+        list.appendChild(renderTreeChildren(root, target, ref));
+        nav.appendChild(list);
+    }
+
+    $("#ghr-tree-loading").hidden = true;
+    $("#ghr-tree-retry").hidden = true;
+
+    var note = $("#ghr-tree-note");
+    note.hidden = !empty && !data.truncated;
+    if (empty) note.textContent = "No files in this repository.";
+    else if (data.truncated) note.textContent = "This repository is too large to list in full.";
+
+    $("#ghr-tree-status").textContent = empty
+        ? "This repository has no files to list."
+        : "File list loaded.";
+
+    applyTreeCurrent();
+};
+
+let renderTreeChildren = (node, target, ref) => {
+    var fragment = document.createDocumentFragment();
+
+    Array.from(node.dirs.values()).sort(treeNameOrder).forEach((dir) => {
+        fragment.appendChild(treeFolderNode(dir, target, ref));
+    });
+
+    node.files.slice().sort(treeNameOrder).forEach((file) => {
+        fragment.appendChild(treeFileNode(file, target, ref));
+    });
+
+    return fragment;
+};
+
+let treeFolderNode = (node, target, ref) => {
+    var item = document.createElement("li");
+    item.className = "ghr-tree-item";
+
+    var details = document.createElement("details");
+    details.className = "ghr-tree-folder";
+    details.open = treeOpenDirs.has(node.path);
+
+    var summary = document.createElement("summary");
+    summary.className = "ghr-tree-folder-head";
+    summary.innerHTML = TREE_CHEVRON;
+
+    var name = document.createElement("span");
+    name.className = "ghr-tree-name";
+    name.textContent = node.name;
+    name.title = node.name;
+    summary.appendChild(name);
+
+    details.appendChild(summary);
+    item.appendChild(details);
+
+    treeDirs.set(node.path, { node: node, details: details, target: target, ref: ref, list: null });
+
+    details.addEventListener("toggle", () => {
+        if (details.open) treeOpenDirs.add(node.path);
+        else treeOpenDirs.delete(node.path);
+        if (details.open) ensureTreeChildren(node.path);
+    });
+
+    if (details.open) ensureTreeChildren(node.path);
+
+    return item;
+};
+
+let ensureTreeChildren = (path) => {
+    var dir = treeDirs.get(path);
+    if (!dir || dir.list) return;
+
+    dir.list = document.createElement("ul");
+    dir.list.className = "ghr-tree-list";
+    dir.list.appendChild(renderTreeChildren(dir.node, dir.target, dir.ref));
+    dir.details.appendChild(dir.list);
+};
+
+let treeFileNode = (file, target, ref) => {
+    var item = document.createElement("li");
+    item.className = "ghr-tree-item";
+
+    // Everything but Markdown stays visible for orientation but cannot be
+    // opened here; GitHub remains one click away in the bar.
+    if (!file.markdown) {
+        var off = document.createElement("span");
+        off.className = "ghr-tree-file ghr-tree-file-off";
+        off.textContent = file.name;
+        off.title = file.path + " \u2014 only Markdown files open in the reader";
+        off.setAttribute("aria-disabled", "true");
+        item.appendChild(off);
+        return item;
+    }
+
+    var link = document.createElement("a");
+    link.className = "ghr-tree-file";
+    link.href = readerUrl(target, ref, file.path);
+    link.dataset.ghrReader = "";
+    link.dataset.treePath = file.path;
+    link.textContent = file.name;
+    link.title = file.path;
+
+    treeFiles.set(file.path, link);
+    item.appendChild(link);
+
+    return item;
+};
+
+let markTreeCurrent = (target, path) => {
+    treeWanted = { slug: target ? target.slug : null, path: path || null };
+    applyTreeCurrent();
+};
+
+let applyTreeCurrent = () => {
+    if (!treeView || !treeWanted || treeWanted.slug !== treeView.target.slug) return;
+
+    treeFiles.forEach((link) => {
+        link.classList.remove("is-current");
+        link.removeAttribute("aria-current");
+    });
+
+    var path = treeWanted.path;
+    if (!path) return;
+
+    // Open every folder on the way first: children are rendered lazily, so the
+    // file's link does not exist until its folders have been expanded.
+    var parts = path.split("/");
+    parts.pop();
+    var walked = "";
+    parts.forEach((part) => {
+        walked = walked ? walked + "/" + part : part;
+        var dir = treeDirs.get(walked);
+        if (!dir) return;
+        ensureTreeChildren(walked);
+        dir.details.open = true;
+        treeOpenDirs.add(walked);
+    });
+
+    var link = treeFiles.get(path);
+    if (!link) return;
+
+    link.classList.add("is-current");
+    link.setAttribute("aria-current", "page");
+
+    requestAnimationFrame(() => scrollTreeTo(link));
+};
+
+// Scroll the rail, not the page, until the current file sits in view.
+let scrollTreeTo = (link) => {
+    var body = $("#ghr-tree-body");
+    if (!body || !link.isConnected) return;
+
+    var box = body.getBoundingClientRect();
+    var rect = link.getBoundingClientRect();
+    if (!rect.height) return;
+
+    var pad = 12;
+    if (rect.top < box.top + pad) body.scrollTop += rect.top - box.top - pad;
+    else if (rect.bottom > box.bottom - pad) body.scrollTop += rect.bottom - box.bottom + pad;
+};
+
+let showTreeLoading = () => {
+    treeView = null;
+    treeFiles = new Map();
+    treeDirs = new Map();
+
+    $("#ghr-tree-loading").hidden = false;
+    $("#ghr-tree-nav").hidden = true;
+    $("#ghr-tree-nav").textContent = "";
+    $("#ghr-tree-note").hidden = true;
+    $("#ghr-tree-retry").hidden = true;
+    $("#ghr-tree-status").textContent = "Loading the file list\u2026";
+};
+
+let showTreeError = (error) => {
+    treeView = null;
+    treeFiles = new Map();
+    treeDirs = new Map();
+
+    var message = error && error.message ? error.message : "Couldn't load the file list.";
+    if (/failed to fetch|networkerror|load failed/i.test(message)) {
+        message = "Couldn't reach GitHub for the file list.";
+    }
+
+    $("#ghr-tree-loading").hidden = true;
+    $("#ghr-tree-nav").hidden = true;
+    $("#ghr-tree-nav").textContent = "";
+    $("#ghr-tree-retry").hidden = false;
+
+    var note = $("#ghr-tree-note");
+    note.hidden = false;
+    note.textContent = message;
+
+    $("#ghr-tree-status").textContent = "Couldn't load the file list.";
+};
+
+let retryTree = () => {
+    if (!treeLast) return;
+    loadTree(treeLast.target, treeLast.ref);
+};
+
+let setTreeOpen = (open) => {
+    $("#ghr-tree").dataset.open = open ? "true" : "false";
+    $("#ghr-tree-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+    $("#ghr-tree-toggle-label").textContent = open ? "Hide files" : "Show files";
+
+    if (open) applyTreeCurrent();
 };
 
 /* ------------------------------------------------------------------ *

@@ -14,12 +14,16 @@ Links to other Markdown files in the same repository open in the reader too, whe
 are relative (`docs/setup.md`) or full GitHub blob URLs, so a README's documentation can be
 read without leaving the page. Everything else still opens on GitHub in a new tab.
 
+The file tree lists the repository at the branch being read. Markdown files open in the
+reader; other files are listed, greyed out, and unclickable.
+
 The search and the open file live in the `?q=`, `path=` and `ref=` query string, so any view
 is linkable and the browser's back/forward buttons move between files. The `ref` is the
 branch, tag or commit the file was read from, and is left out for the default branch.
 
 ## Features
 - [x] Pull the default README to the reader
+- [x] Browse the repository's file tree and open any Markdown file from it
 - [x] Follow links to other Markdown files without leaving the reader
 - [x] Rewrite relative image and link paths so they resolve against the repository
 - [x] Sanitise README HTML before rendering it

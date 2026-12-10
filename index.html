@@ -73,31 +73,62 @@
         </section>
 
         <section class="ghr-reader" id="ghr-view" hidden>
-            <div class="ghr-loading" id="ghr-loading">
-                <svg class="ghr-spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.18" stroke-width="2.5"></circle>
-                    <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path>
-                </svg>
-                <p class="ghr-loading-label" id="ghr-loading-label" role="status">Loading&hellip;</p>
-            </div>
+            <aside class="ghr-tree" id="ghr-tree" aria-labelledby="ghr-tree-title" data-open="false">
+                <div class="ghr-tree-head" id="ghr-tree-head">
+                    <h2 class="ghr-tree-title" id="ghr-tree-title">Files</h2>
+                    <button type="button" class="ghr-tree-toggle" id="ghr-tree-toggle" aria-expanded="false"
+                        aria-controls="ghr-tree-body">
+                        <span class="ghr-sr-only" id="ghr-tree-toggle-label">Show files</span>
+                        <svg class="ghr-tree-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor"
+                            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m4.5 2.5 3.5 3.5-3.5 3.5"></path>
+                        </svg>
+                    </button>
+                </div>
 
-            <div class="ghr-error" id="ghr-error" tabindex="-1" hidden>
-                <div class="ghr-error-card">
-                    <svg class="ghr-error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9"></circle>
-                        <path d="M12 7.5v5"></path>
-                        <path d="M12 16.5h.01"></path>
+                <div class="ghr-tree-body" id="ghr-tree-body">
+                    <div class="ghr-tree-loading" id="ghr-tree-loading" aria-hidden="true">
+                        <span class="ghr-tree-skeleton"></span>
+                        <span class="ghr-tree-skeleton"></span>
+                        <span class="ghr-tree-skeleton"></span>
+                        <span class="ghr-tree-skeleton"></span>
+                    </div>
+                    <p class="ghr-sr-only">Only Markdown files open in the reader.</p>
+                    <p class="ghr-sr-only" id="ghr-tree-status" role="status" aria-live="polite"></p>
+                    <nav class="ghr-tree-nav" id="ghr-tree-nav" aria-label="Repository files" hidden></nav>
+                    <p class="ghr-tree-note" id="ghr-tree-note" hidden></p>
+                    <button type="button" class="ghr-btn ghr-btn-ghost ghr-tree-action" id="ghr-tree-retry"
+                        hidden>Try again</button>
+                </div>
+            </aside>
+
+            <div class="ghr-doc">
+                <div class="ghr-loading" id="ghr-loading">
+                    <svg class="ghr-spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.18" stroke-width="2.5"></circle>
+                        <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path>
                     </svg>
-                    <h1 class="ghr-error-title">Couldn't open that page</h1>
-                    <p class="ghr-error-msg" id="ghr-error-msg"></p>
-                    <div class="ghr-error-actions">
-                        <button type="button" class="ghr-btn ghr-btn-primary" id="ghr-retry">Try again</button>
-                        <a class="ghr-btn ghr-btn-ghost" id="ghr-error-github" href="https://github.com/" target="_blank" rel="noopener noreferrer">Open on GitHub</a>
+                    <p class="ghr-loading-label" id="ghr-loading-label" role="status">Loading&hellip;</p>
+                </div>
+
+                <div class="ghr-error" id="ghr-error" tabindex="-1" hidden>
+                    <div class="ghr-error-card">
+                        <svg class="ghr-error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9"></circle>
+                            <path d="M12 7.5v5"></path>
+                            <path d="M12 16.5h.01"></path>
+                        </svg>
+                        <h1 class="ghr-error-title">Couldn't open that page</h1>
+                        <p class="ghr-error-msg" id="ghr-error-msg"></p>
+                        <div class="ghr-error-actions">
+                            <button type="button" class="ghr-btn ghr-btn-primary" id="ghr-retry">Try again</button>
+                            <a class="ghr-btn ghr-btn-ghost" id="ghr-error-github" href="https://github.com/" target="_blank" rel="noopener noreferrer">Open on GitHub</a>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <article class="markdown-body" id="ghr-content" tabindex="-1" hidden></article>
+                <article class="markdown-body" id="ghr-content" tabindex="-1" hidden></article>
+            </div>
         </section>
     </main>
 
