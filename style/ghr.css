@@ -1,3 +1,17 @@
-.no-tw *{
+/* The reader renders GitHub-flavoured markdown, so dial Tailwind's preflight
+   back out inside the content pane and keep wide READMEs scrollable. */
+.no-tw * {
     all: revert;
+}
+
+.no-tw img {
+    max-width: 100%;
+    height: auto;
+}
+
+.no-tw pre,
+.no-tw table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
 }
