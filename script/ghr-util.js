@@ -11,6 +11,10 @@ const MARKDOWN_RE = /\.(?:md|markdown)$/i;
 // The file tree becomes a collapsible panel above the document on narrow screens.
 const TREE_NARROW = "(max-width: 1023px)";
 
+// The outline is a panel above the document until the shell is wide enough to
+// stand a third column beside it.
+const TOC_NARROW = "(max-width: 1439px)";
+
 const INVALID_REPO = "Enter a repository as owner/repo, or paste a GitHub URL.";
 const DEFAULT_TITLE = "GitHub Reader";
 const API_HEADERS = { Accept: "application/vnd.github+json" };
@@ -163,6 +167,7 @@ let setView = (on) => {
 
 let showLoading = (target) => {
     setProgress(false);
+    clearOutline();
     $("#ghr-view").setAttribute("aria-busy", "true");
     $("#ghr-loading").hidden = false;
     $("#ghr-loading-label").textContent = target ? "Loading " + target.slug + "\u2026" : "Loading\u2026";
@@ -180,6 +185,7 @@ let showContent = (markdown, data, route) => {
     var content = $("#ghr-content");
     content.innerHTML = DOMPurify.sanitize(md.render(markdown));
     addHeadingAnchors(content);
+    renderOutline(content);
 
     reading = {
         target: route.target,
@@ -220,6 +226,7 @@ let showContent = (markdown, data, route) => {
         if (window.location.hash) scrollToHash();
         else window.scrollTo(0, 0);
         setProgress(true);
+        updateOutlineActive();
     });
 };
 
@@ -253,6 +260,7 @@ let updateBar = (doc, route) => {
 };
 
 let showError = (message, route) => {
+    clearOutline();
     $("#ghr-loading").hidden = true;
     $("#ghr-content").hidden = true;
     $("#ghr-error").hidden = false;
@@ -298,6 +306,7 @@ let updateProgress = () => {
     progressFrame = requestAnimationFrame(() => {
         progressFrame = 0;
         $("#ghr-progress").style.transform = "scaleX(" + (progressOn ? scrollFraction() : 0) + ")";
+        updateOutlineActive();
     });
 };
 
@@ -475,6 +484,7 @@ let unsetViewer = () => {
     setView(false);
     document.title = DEFAULT_TITLE;
     reading = null;
+    clearOutline();
     $("#ghr-status").textContent = "";
     $("#ghr-view").removeAttribute("aria-busy");
     $("#ghr-loading").hidden = true;
@@ -1192,6 +1202,152 @@ let scrollToHash = () => {
     }
 
     if (target) target.scrollIntoView();
+};
+
+/* ------------------------------------------------------------------ *
+ * Document outline
+ * ------------------------------------------------------------------ */
+
+// The outline is read back off the rendered DOM rather than the Markdown, so
+// the ids the anchors rule settled on are the ones it links to. Three tiers
+// keep a long document's map readable in a narrow rail; deeper headings stay
+// reachable from the page itself.
+const OUTLINE_DEPTH = 2;
+
+let outlineEntries = [];
+let outlineActive = null;
+
+let outlineLevel = (heading) => Number(heading.tagName.charAt(1));
+
+let outlineHeadings = (root) =>
+    Array.from(root.querySelectorAll("h1, h2, h3, h4, h5, h6"))
+        .filter((heading) => heading.id && heading.textContent.trim());
+
+/**
+ * Builds a nested list from the shallowest heading down. A heading that skips
+ * a level hangs off the entry above it instead of leaving an empty list in
+ * between, and joining a shallower heading abandons the tiers it left behind.
+ */
+let renderOutline = (root) => {
+    var headings = outlineHeadings(root);
+
+    outlineEntries = [];
+    outlineActive = null;
+    $("#ghr-toc-list").textContent = "";
+
+    // A single heading is the document's title, not an index of it.
+    if (headings.length < 2) {
+        $("#ghr-toc").hidden = true;
+        return;
+    }
+
+    var shallowest = headings.reduce((level, heading) => Math.min(level, outlineLevel(heading)), 6);
+    var lists = [$("#ghr-toc-list")];
+
+    headings.forEach((heading) => {
+        var depth = Math.min(outlineLevel(heading) - shallowest, OUTLINE_DEPTH);
+        if (depth < 0) depth = 0;
+
+        if (lists.length > depth + 1) lists.length = depth + 1;
+        while (lists.length <= depth) {
+            var parent = lists[lists.length - 1].lastElementChild;
+            if (!parent) break;
+
+            var nested = document.createElement("ol");
+            nested.className = "ghr-toc-list";
+            parent.appendChild(nested);
+            lists.push(nested);
+        }
+
+        var link = document.createElement("a");
+        link.className = "ghr-toc-link";
+        link.href = "#" + heading.id;
+        link.textContent = heading.textContent.trim();
+        link.title = link.textContent;
+
+        var item = document.createElement("li");
+        item.className = "ghr-toc-item";
+        item.appendChild(link);
+
+        (lists[depth] || lists[lists.length - 1]).appendChild(item);
+        outlineEntries.push({ heading: heading, link: link });
+    });
+
+    $("#ghr-toc").hidden = false;
+};
+
+let clearOutline = () => {
+    outlineEntries = [];
+    outlineActive = null;
+    $("#ghr-toc-list").textContent = "";
+    $("#ghr-toc").hidden = true;
+};
+
+// The heading under the bar is the one being read, so the line sits just below
+// the bar rather than at the very top of the window.
+let outlineLine = () => ($("#ghr-bar").offsetHeight || 0) + 26;
+
+let setOutlineActive = (active) => {
+    if (active === outlineActive) return;
+    outlineActive = active;
+
+    outlineEntries.forEach((entry) => {
+        var on = entry === active;
+        entry.link.classList.toggle("is-current", on);
+        if (on) entry.link.setAttribute("aria-current", "location");
+        else entry.link.removeAttribute("aria-current");
+    });
+
+    scrollTocTo(active.link);
+};
+
+/**
+ * The current heading is the last one whose top has passed under the bar.
+ * At the foot of a long document the final heading may never reach that line,
+ * so the end of the scroll stands in for its arrival.
+ */
+let updateOutlineActive = () => {
+    if (!outlineEntries.length || $("#ghr-toc").hidden) return;
+
+    var line = outlineLine();
+    var active = null;
+    outlineEntries.forEach((entry) => {
+        if (entry.heading.getBoundingClientRect().top <= line) active = entry;
+    });
+
+    if (scrollFraction() > 0.999) active = outlineEntries[outlineEntries.length - 1];
+    if (!active) active = outlineEntries[0];
+
+    setOutlineActive(active);
+};
+
+// Follow the current entry inside the rail without moving the page. The whole
+// body is the scroller on a wide screen; the card caps it on a narrow one.
+let scrollTocTo = (link) => {
+    var body = $("#ghr-toc-body");
+    if (!link.isConnected) return;
+
+    var box = body.getBoundingClientRect();
+    var rect = link.getBoundingClientRect();
+    if (!rect.height) return;
+
+    var pad = 12;
+    if (rect.top < box.top + pad) body.scrollTop += rect.top - box.top - pad;
+    else if (rect.bottom > box.bottom - pad) body.scrollTop += rect.bottom - box.bottom + pad;
+};
+
+let setTocOpen = (open) => {
+    $("#ghr-toc").dataset.open = open ? "true" : "false";
+    $("#ghr-toc-toggle").setAttribute("aria-expanded", open ? "true" : "false");
+    $("#ghr-toc-toggle-label").textContent = open ? "Hide contents" : "Show contents";
+
+    // The panel sits above the document on narrow screens, so opening it moves
+    // the very headings the current entry was measured against.
+    if (!open) return;
+    requestAnimationFrame(() => {
+        updateOutlineActive();
+        if (outlineActive) scrollTocTo(outlineActive.link);
+    });
 };
 
 function b64DecodeUnicode(str) {

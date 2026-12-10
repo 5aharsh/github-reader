@@ -17,6 +17,10 @@ read without leaving the page. Everything else still opens on GitHub in a new ta
 The file tree lists the repository at the branch being read. Markdown files open in the
 reader; other files are listed, greyed out, and unclickable.
 
+Headings are collected into an index on the right, nested by level and marked with the
+section being read. On screens too narrow for a third column it folds into a panel above
+the document.
+
 The search and the open file live in the `?q=`, `path=` and `ref=` query string, so any view
 is linkable and the browser's back/forward buttons move between files. The `ref` is the
 branch, tag or commit the file was read from, and is left out for the default branch.
@@ -24,6 +28,7 @@ branch, tag or commit the file was read from, and is left out for the default br
 ## Features
 - [x] Pull the default README to the reader
 - [x] Browse the repository's file tree and open any Markdown file from it
+- [x] Move through a document from an index of its headings that follows the scroll
 - [x] Follow links to other Markdown files without leaving the reader
 - [x] Rewrite relative image and link paths so they resolve against the repository
 - [x] Sanitise README HTML before rendering it

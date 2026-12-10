@@ -25,6 +25,27 @@ let syncTreeOpen = () => setTreeOpen(!treeWidth.matches);
 syncTreeOpen();
 treeWidth.addEventListener("change", syncTreeOpen);
 
+// The outline is a panel above the document until the shell is wide enough for
+// a rail of its own. Clicking an entry on a narrow screen folds it away so the
+// heading it jumped to is not hidden behind it.
+$("#ghr-toc").addEventListener("click", (event) => {
+    if (!(event.target instanceof Element) || !event.target.closest("a[href^='#']")) return;
+    if (window.matchMedia(TOC_NARROW).matches) setTocOpen(false);
+});
+$("#ghr-toc-toggle").addEventListener("click", () => {
+    setTocOpen($("#ghr-toc").dataset.open !== "true");
+});
+$("#ghr-toc-head").addEventListener("click", (event) => {
+    if (event.target.closest("#ghr-toc-toggle")) return;
+    if (!window.matchMedia(TOC_NARROW).matches) return;
+    setTocOpen($("#ghr-toc").dataset.open !== "true");
+});
+
+let tocWidth = window.matchMedia(TOC_NARROW);
+let syncTocOpen = () => setTocOpen(!tocWidth.matches);
+syncTocOpen();
+tocWidth.addEventListener("change", syncTocOpen);
+
 // The bar measures how far the window has scrolled, so it follows both scrolling
 // and anything that changes how much of a document the window can show.
 window.addEventListener("scroll", updateProgress, { passive: true });
