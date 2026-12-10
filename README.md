@@ -23,6 +23,7 @@ branch, tag or commit the file was read from, and is left out for the default br
 - [x] Follow links to other Markdown files without leaving the reader
 - [x] Rewrite relative image and link paths so they resolve against the repository
 - [x] Sanitise README HTML before rendering it
+- [x] Show YAML front matter as a metadata table instead of stray Markdown
 - [x] Keep the repository, file, branch and a link to GitHub in a slim reading bar
 - [x] Read at a comfortable measure in light or dark, following the system theme
 - [x] Show how far through a document you have scrolled

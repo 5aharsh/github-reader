@@ -672,6 +672,33 @@ body {
     color: var(--ink-strong);
 }
 
+/* YAML front matter: a quiet key/value table above the prose, not a heading. */
+#ghr-content .ghr-frontmatter {
+    width: auto;
+    max-width: 100%;
+    font-size: 0.875em;
+    color: var(--ink-muted);
+}
+
+#ghr-content .ghr-frontmatter th,
+#ghr-content .ghr-frontmatter td {
+    padding: 0.4em 0.85em;
+    text-align: left;
+    vertical-align: top;
+    border-color: var(--line);
+    font-weight: 400;
+}
+
+#ghr-content .ghr-frontmatter th {
+    background: none;
+    color: var(--ink-muted);
+    white-space: nowrap;
+}
+
+#ghr-content .ghr-frontmatter td {
+    color: var(--ink);
+}
+
 #ghr-content details {
     margin: 0 0 1.1em;
     padding: 0.7em 1em;

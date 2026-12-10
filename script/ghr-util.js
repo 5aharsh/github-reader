@@ -12,12 +12,89 @@ const INVALID_REPO = "Enter a repository as owner/repo, or paste a GitHub URL.";
 const DEFAULT_TITLE = "GitHub Reader";
 const API_HEADERS = { Accept: "application/vnd.github+json" };
 
+// markdown-it knows nothing about YAML front matter, so a document that opens
+// with `---` renders the opening fence as a rule and the closing fence as a
+// setext heading over the metadata. GitHub shows the metadata as a table, so
+// this rule claims the block before the horizontal-rule rule can.
+const FRONT_MATTER_FENCE = /^---[ \t]*$/;
+
+// YAML is a big language; front matter in practice is a flat list of keys.
+// Nested lines are folded into the key above them so nothing is silently lost.
+let frontMatterRows = (source) => {
+    var rows = [];
+    var last = null;
+
+    var lines = source.split(/\r?\n/);
+    var filled = lines.filter((line) => line.trim());
+    // YAML allows the whole block to be indented; measure against the shallowest
+    // line so nested keys stay distinguishable from top-level ones.
+    var indent = filled.length
+        ? Math.min.apply(null, filled.map((line) => line.match(/^[ \t]*/)[0].length))
+        : 0;
+
+    lines.forEach((raw) => {
+        var line = raw.slice(indent);
+        if (!line.trim() || /^\s*#/.test(line)) return;
+
+        var pair = line.match(/^([A-Za-z0-9_.-]+)\s*:\s*(.*)$/);
+        if (pair) {
+            last = [pair[1], pair[2].trim()];
+            rows.push(last);
+            return;
+        }
+
+        if (!last || !/^\s+\S/.test(line)) return;
+        var extra = line.trim().replace(/^-[ \t]*/, "");
+        last[1] = last[1] ? last[1] + ", " + extra : extra;
+    });
+
+    return rows.map(([key, value]) => [key, value.replace(/^(['"])(.*)\1$/, "$2")]);
+};
+
+let frontMatter = (markdown) => {
+    markdown.block.ruler.before("hr", "ghr_front_matter", (state, startLine, endLine, silent) => {
+        if (startLine !== 0 || state.blkIndent !== 0) return false;
+
+        var fence = state.src.slice(state.bMarks[0] + state.tShift[0], state.eMarks[0]);
+        if (!FRONT_MATTER_FENCE.test(fence)) return false;
+
+        // A lone `---` is an ordinary rule, so the block needs a closing fence.
+        var close = 0;
+        for (var line = 1; line < endLine; line++) {
+            var text = state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
+            if (!FRONT_MATTER_FENCE.test(text)) continue;
+            close = line;
+            break;
+        }
+        if (!close) return false;
+        if (silent) return true;
+
+        var token = state.push("ghr_front_matter", "", 0);
+        token.content = state.src.slice(state.eMarks[0], state.bMarks[close]);
+        token.map = [0, close + 1];
+        state.line = close + 1;
+        return true;
+    }, { alt: ["paragraph", "reference", "blockquote", "list"] });
+
+    markdown.renderer.rules.ghr_front_matter = (tokens, idx) => {
+        var rows = frontMatterRows(tokens[idx].content);
+        if (!rows.length) return "";
+
+        return '<table class="ghr-frontmatter"><tbody>' + rows.map(([key, value]) =>
+            '<tr><th scope="row">' + markdown.utils.escapeHtml(key) + "</th>" +
+            "<td>" + markdown.utils.escapeHtml(value) + "</td></tr>"
+        ).join("") + "</tbody></table>\n";
+    };
+};
+
 const md = markdownit({
     breaks: false,
     html: true,
     linkify: true,
     typographer: true,
 });
+
+frontMatter(md);
 
 // Tracks the in-flight request so a fast second navigation cannot be
 // overwritten by a slower first one.
