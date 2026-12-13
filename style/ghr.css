@@ -29,10 +29,10 @@
     --focus: #8f3a2b;
 
     --bar-height: 62px;
-    --measure: 596px;
-    --tree-width: 200px;
-    --toc-width: 214px;
-    --shell-gap: 38px;
+    --measure: 832px;
+    --tree-width: 264px;
+    --toc-width: 224px;
+    --shell-gap: 40px;
     --shell-width: var(--measure);
     --radius: 0;
 
@@ -527,7 +527,7 @@ html[data-theme-mode="dark"] [data-theme-toggle] [data-icon="dark"] {
    -------------------------------------------------------------------------- */
 
 .ghr-reader {
-    width: min(100%, calc(var(--measure) + 40px));
+    width: min(100%, var(--measure));
     margin: 0 auto;
     padding: 22px 20px 112px;
 }
@@ -567,7 +567,9 @@ html[data-theme-mode="dark"] [data-theme-toggle] [data-icon="dark"] {
     background: none;
     border: 0;
     border-radius: var(--radius);
-    padding: 0;
+    /* The original 832px card's inner margin, now without the card:
+       40px at desktop, easing to zero on a phone so text keeps its width. */
+    padding: 0 clamp(0px, calc((100vw - 640px) * 0.25), 40px);
 
     /* Hand the markdown engine this page's palette and rules. */
     --color-canvas-default: transparent;
@@ -1237,7 +1239,7 @@ html[data-theme-mode="dark"] [data-theme-toggle] [data-icon="dark"] {
 }
 
 .ghr-error-card {
-    padding: 14px 0 0;
+    padding: 14px clamp(0px, calc((100vw - 640px) * 0.25), 40px) 0;
     border-top: 2px solid var(--ink);
 }
 

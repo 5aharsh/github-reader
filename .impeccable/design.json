@@ -200,7 +200,7 @@
       },
       "body": {
         "displayName": "Body",
-        "purpose": "The reading column, 596px measure."
+        "purpose": "The reading column: 832px column, 752px text measure at 1440."
       },
       "subhead": {
         "displayName": "Subhead",
@@ -386,7 +386,7 @@
     ],
     "dos": [
       "Do keep the serif inside the reading column, and set every piece of chrome in the system sans.",
-      "Do keep body at 17.5px/1.66 and the column at 596px.",
+      "Do keep body at 17.5px/1.66 and the document column at 832px (752px text measure at 1440).",
       "Do separate rails with one hairline under the label and indentation alone.",
       "Do mark the current item with oxblood text, 650 weight, and a faint tint.",
       "Do default the theme to the system scheme, resolve it before paint, and remember an explicit choice.",

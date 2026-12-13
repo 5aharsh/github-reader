@@ -19,9 +19,9 @@ related_targets: []
 
 **OWN-WORLD:** Warm rag ground, ink and one oxblood second ink; hairlines and double rules instead of boxes and shadows; the serif is reserved for the reading column and every label, rail, landing line and control is the system sans; plain rails with no leaders, counts, ordinals or boxes; current state as oxblood text plus a faint tint; rectangular controls only.
 
-**STORY:** A reader arrives from a shared link, sees which repository and file they are in, reads one calm column held to 65–75 characters, consults the plain outline to move through the document, can pin the page to light or dark, and leaves for GitHub only when the Markdown runs out.
+**STORY:** A reader arrives from a shared link, sees which repository and file they are in, reads one calm column at a generous measure, consults the plain outline to move through the document, can pin the page to light or dark, and leaves for GitHub only when the Markdown runs out.
 
-**FIRST VIEWPORT:** An oxblood progress fringe, one 62px masthead rule pair over the standing head (repo, file, branch chip, theme control, open-on-GitHub caps), then a 200px plain file list, a 596px lead column with a serif title and numbered section slugs, and a 214px plain outline rail. No cards, no boxes, no leaders.
+**FIRST VIEWPORT:** An oxblood progress fringe, one 62px masthead rule pair over the standing head (repo, file, branch chip, theme control, open-on-GitHub caps), then a 264px plain file list, an 832px document column with a 752px text measure (serif title and numbered section slugs), and a 224px plain outline rail. No cards, no boxes, no leaders.
 
 **FORM:** Ranked grounded form 6 — broadsheet and literary-review typography; seed:dac2d82172330007.
 

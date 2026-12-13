@@ -199,7 +199,7 @@ The separation is absolute: the serif sets the title, standfirst, body, quotes, 
 - **Standfirst** (italic serif, 1.1em, 1.5): the first paragraph after a title, closed by a hairline.
 - **Section slug** (700 sans, 11.5px, 1.6, 0.17em, uppercase, 2px ink rule above, oxblood serif section number at 16px): the repeated shallowest heading level, h1 to h6.
 - **Subhead** (600 serif, 1.18em, 1.32): h3 inside a slugged section.
-- **Body** (400 serif, 17.5px, 1.66, 596px measure): the document.
+- **Body** (400 serif, 17.5px, 1.66, 832px column; 752px text measure at 1440): the document.
 - **Heading** (650 sans, 1.5rem, 1.2, -0.02em): the failure title.
 - **Label** (700 sans, 11px, 0.16em, uppercase): wordmark, rail labels, theme control, buttons, metadata.
 - **Mono** (12.5px pre; 0.82em inline): code, paths, tabular numbers.
@@ -212,7 +212,7 @@ The separation is absolute: the serif sets the title, standfirst, body, quotes, 
 
 ## Layout
 
-A three-column shell at 1440px and wider: a 200px plain file list, a 596px reading column, and a 214px plain outline, separated by 38px gutters, inside a 1126px shell. At 1024–1439px the outline folds into a panel above the column; below 1024px the file list also folds. Panels are separated by a single top and bottom hairline, with a hairline under the label; there are no boxes or side borders.
+A three-column shell at 1440px and wider: a 264px plain file list, an 832px document column, and a 224px plain outline, separated by 40px gutters, inside a 1400px shell. The document column keeps the original card's 40px inner margin (easing to zero on a phone), so the text measure is 752px at 1440 and 600px at 1024, instead of the column's full width. At 1024–1439px the outline folds into a panel above the column; below 1024px the file list also folds. Panels are separated by a single top and bottom hairline, with a hairline under the label; there are no boxes or side borders.
 
 The masthead is a 62px sticky bar (76px on phones, two rows) carrying the wordmark, the repository, the file path, the branch chip, the theme control, and the GitHub action. On the landing the same theme control sits fixed at the top right. Vertical rhythm is 4/8/16/24/34/44px; section openers keep more space above than below (2.2em / 0.95em), and paragraphs sit 1.02em apart.
 
@@ -250,7 +250,7 @@ Everything is a right angle; `border-radius` is 0 on fields, buttons, code, tabl
 
 ### Do:
 - **Do** keep the serif inside the reading column, and set every piece of chrome in the system sans.
-- **Do** keep body at 17.5px/1.66 and the column at 596px.
+- **Do** keep body at 17.5px/1.66 and the document column at 832px (752px text measure at 1440).
 - **Do** separate rails with one hairline under the label and indentation alone.
 - **Do** mark the current item with oxblood text, 650 weight, and a faint tint.
 - **Do** default the theme to the system scheme, resolve it before paint, and remember an explicit choice.
