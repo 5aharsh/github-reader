@@ -983,16 +983,6 @@ let renderTreeChildren = (node, target, ref) => {
     return fragment;
 };
 
-// How many files a folder holds in total, so the index can print a datum
-// beside it the way a printed index does.
-let treeFileCount = (node) => {
-    var count = node.files.length;
-    node.dirs.forEach((dir) => {
-        count += treeFileCount(dir);
-    });
-    return count;
-};
-
 let treeFolderNode = (node, target, ref) => {
     var item = document.createElement("li");
     item.className = "ghr-tree-item";
@@ -1010,22 +1000,6 @@ let treeFolderNode = (node, target, ref) => {
     name.textContent = node.name;
     name.title = node.name;
     summary.appendChild(name);
-
-    var leader = document.createElement("span");
-    leader.className = "ghr-tree-leader";
-    leader.setAttribute("aria-hidden", "true");
-    summary.appendChild(leader);
-
-    var total = treeFileCount(node);
-    var count = document.createElement("span");
-    count.className = "ghr-tree-count";
-    count.textContent = String(total);
-    summary.appendChild(count);
-
-    var countLabel = document.createElement("span");
-    countLabel.className = "ghr-sr-only";
-    countLabel.textContent = total === 1 ? " file" : " files";
-    summary.appendChild(countLabel);
 
     details.appendChild(summary);
     item.appendChild(details);
@@ -1317,28 +1291,11 @@ let renderOutline = (root) => {
             lists.push(nested);
         }
 
-        var text = heading.textContent.trim();
-
-        var label = document.createElement("span");
-        label.className = "ghr-toc-text";
-        label.textContent = text;
-
-        var leader = document.createElement("span");
-        leader.className = "ghr-toc-leader";
-        leader.setAttribute("aria-hidden", "true");
-
-        var ordinal = document.createElement("span");
-        ordinal.className = "ghr-toc-no";
-        ordinal.setAttribute("aria-hidden", "true");
-        ordinal.textContent = String(outlineEntries.length + 1);
-
         var link = document.createElement("a");
         link.className = "ghr-toc-link";
         link.href = "#" + heading.id;
-        link.title = text;
-        link.appendChild(label);
-        link.appendChild(leader);
-        link.appendChild(ordinal);
+        link.textContent = heading.textContent.trim();
+        link.title = link.textContent;
 
         var item = document.createElement("li");
         item.className = "ghr-toc-item";

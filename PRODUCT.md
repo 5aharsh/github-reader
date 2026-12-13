@@ -25,7 +25,7 @@ The reader is the product, not a mode of GitHub. It keeps the parts of a reposit
 
 - Opened from a link someone shared, from the repository's own README, or from the landing form.
 - Long, variable-length documents: headings from `h1` to `h6`, tables, code blocks, images, HTML, YAML front matter, footnotes.
-- Read on a laptop in daylight or at night, and on a phone in one hand; follows the system colour scheme.
+- Read on a laptop in daylight or at night, and on a phone in one hand. The theme control defaults to the system scheme and can be pinned to Light or Dark.
 - Documents are sometimes printed or saved as PDF; the reader's own furniture must not print.
 - The GitHub REST API is read anonymously: 60 requests per hour per IP, so the reader must report failures and rate limits honestly, with retry.
 - Deployed as static files (GitHub Pages) with no build step.
@@ -47,7 +47,8 @@ Confirmed behaviour that future work must preserve:
 ## Brand Commitments
 
 - Name: **GitHub Reader**. The mark of the product is a quiet reading page, not a GitHub derivative.
-- Confirmed visual direction (2025-12-13): editorial print; serif reading face with system stacks only, no webfonts; warm paper and ink palette with an oxblood-red accent; light and dark both follow the system scheme.
+- Confirmed visual direction (2025-12-13): editorial print inside the reading column; system serif stacks only, no webfonts; warm paper and ink palette with an oxblood-red accent. Chrome outside the document is set in the system sans, not the reading serif.
+- Confirmed theme behaviour: System by default, with explicit Light and Dark available and remembered.
 - No accounts, no branding of GitHub beyond the repository's own identity; the "Open on GitHub" escape hatch stays.
 
 ## Evidence on Hand
@@ -67,5 +68,5 @@ Confirmed behaviour that future work must preserve:
 - Keyboard reachable throughout, with visible `:focus-visible` rings; the document region is focusable after navigation.
 - Live regions announce loading, loaded and failed states; the file tree summarises its constraints for screen readers.
 - `prefers-reduced-motion` removes transitions, spinner rotation and entrance animation.
-- `prefers-color-scheme` drives light and dark; `meta[name=color-scheme]` and `theme-color` are declared.
+- The system scheme is resolved before paint; an explicit Light/Dark override is stored in the browser. `meta[name=color-scheme]` and a live `theme-color` are declared.
 - Body text and links must hold contrast in both schemes; muted text is reserved for genuinely secondary information.

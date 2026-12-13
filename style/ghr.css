@@ -8,7 +8,7 @@
    ========================================================================== */
 
 :root {
-    color-scheme: light dark;
+    color-scheme: light;
 
     --page: #f4ecdc;
     --paper: #fbf6ea;
@@ -18,8 +18,6 @@
     --line: #d3c7b2;
     --line-soft: #e3d9c6;
     --line-strong: #b9ab92;
-    --rule: #c9bda8;
-    --leader: #b0a289;
     --subtle: #ece1cd;
     --code-bg: #f7f0e2;
 
@@ -43,8 +41,8 @@
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
+:root[data-theme="dark"] {
+        color-scheme: dark;
         --page: #14110d;
         --paper: #1b1711;
         --ink: #e9dfcd;
@@ -53,8 +51,6 @@
         --line: #3a3226;
         --line-soft: #2c2519;
         --line-strong: #574b39;
-        --rule: #4a4030;
-        --leader: #86765c;
         --subtle: #201b14;
         --code-bg: #1f1a13;
 
@@ -64,7 +60,6 @@
         --accent-soft: rgba(217, 139, 122, 0.14);
         --danger: #e99a8c;
         --focus: #d98b7a;
-    }
 }
 
 /* --------------------------------------------------------------------------
@@ -98,9 +93,9 @@ body {
     min-height: 100vh;
     background-color: var(--page);
     color: var(--ink);
-    font-family: var(--serif);
-    font-size: 17.5px;
-    line-height: 1.66;
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     font-kerning: normal;
@@ -198,7 +193,7 @@ body {
     gap: 7px;
     flex: 1 1 auto;
     min-width: 0;
-    font-size: 15px;
+    font-size: 13.5px;
     color: var(--ink-muted);
 }
 
@@ -217,9 +212,9 @@ body {
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--ink-strong);
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: -0.012em;
+    font-size: 15.5px;
+    font-weight: 650;
+    letter-spacing: -0.01em;
 }
 
 .ghr-slash {
@@ -234,8 +229,7 @@ body {
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--ink-muted);
-    font-style: italic;
-    font-size: 15px;
+    font-size: 13.5px;
     font-variant-numeric: tabular-nums;
 }
 
@@ -287,6 +281,71 @@ body {
     color: var(--accent);
 }
 
+/* Theme control: system by default, then light, then dark. */
+.ghr-theme {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-height: 32px;
+    padding: 0 8px;
+    border: 1px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--ink-muted);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: color 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.ghr-theme:hover {
+    color: var(--ink);
+    border-color: var(--line);
+    background-color: var(--subtle);
+}
+
+.ghr-theme:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.ghr-theme-icon {
+    display: none;
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
+}
+
+html[data-theme-mode="system"] [data-theme-toggle] [data-icon="system"],
+html[data-theme-mode="light"] [data-theme-toggle] [data-icon="light"],
+html[data-theme-mode="dark"] [data-theme-toggle] [data-icon="dark"] {
+    display: block;
+}
+
+.ghr-theme-label {
+    line-height: 1;
+}
+
+.ghr-theme-fixed {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 30;
+    min-height: 34px;
+    padding: 0 12px;
+    border-color: var(--line);
+    background-color: var(--page);
+}
+
+.ghr-theme-fixed:hover {
+    border-color: var(--line-strong);
+}
+
 /* --------------------------------------------------------------------------
    Front page
    -------------------------------------------------------------------------- */
@@ -315,11 +374,10 @@ body {
 .ghr-title {
     margin: 0;
     color: var(--ink-strong);
-    font-family: var(--serif);
-    font-size: clamp(2.8rem, 7.2vw, 4.5rem);
-    font-weight: 500;
-    line-height: 0.96;
-    letter-spacing: -0.028em;
+    font-size: clamp(2.6rem, 6.8vw, 4.1rem);
+    font-weight: 650;
+    line-height: 1.02;
+    letter-spacing: -0.035em;
     text-wrap: balance;
 }
 
@@ -334,11 +392,10 @@ body {
 
 .ghr-lede {
     max-width: 44ch;
-    margin: 24px 0 34px;
+    margin: 22px 0 32px;
     color: var(--ink-muted);
-    font-size: 1.1rem;
-    font-style: italic;
-    line-height: 1.55;
+    font-size: 1.05rem;
+    line-height: 1.6;
     text-wrap: pretty;
 }
 
@@ -370,15 +427,14 @@ body {
     border-radius: var(--radius);
     background: transparent;
     color: var(--ink);
-    font-family: var(--serif);
-    font-size: 17px;
+    font-family: var(--sans);
+    font-size: 15.5px;
     caret-color: var(--accent);
     outline: none;
 }
 
 #github-url::placeholder {
     color: var(--ink-muted);
-    font-style: italic;
     opacity: 1;
 }
 
@@ -427,9 +483,6 @@ body {
     line-height: 1.6;
 }
 
-.ghr-hint {
-    font-style: italic;
-}
 
 .ghr-examples {
     display: flex;
@@ -465,8 +518,7 @@ body {
     padding: 8px 0 0;
     border-top: 1px solid var(--danger);
     color: var(--danger);
-    font-size: 13px;
-    font-style: italic;
+    font-size: 12.5px;
     line-height: 1.5;
 }
 
@@ -901,9 +953,9 @@ body {
 .ghr-tree,
 .ghr-toc {
     margin: 0 0 16px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius);
-    background-color: transparent;
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+    background: none;
 }
 
 .ghr-tree-head,
@@ -912,8 +964,9 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    min-height: 42px;
-    padding: 4px 6px 4px 12px;
+    min-height: 38px;
+    padding: 4px 2px;
+    border-bottom: 1px solid var(--line-soft);
     cursor: pointer;
 }
 
@@ -997,7 +1050,7 @@ body {
 .ghr-tree-skeleton:nth-child(4) { width: 62%; margin-left: 12px; }
 
 .ghr-tree-nav {
-    font-size: 14px;
+    font-size: 13.5px;
     line-height: 1.4;
 }
 
@@ -1008,9 +1061,8 @@ body {
 }
 
 .ghr-tree-list .ghr-tree-list {
-    margin-left: 9px;
-    padding-left: 9px;
-    border-left: 1px solid var(--line-soft);
+    margin-left: 2px;
+    padding-left: 13px;
 }
 
 .ghr-tree-folder > summary {
@@ -1026,10 +1078,10 @@ body {
     display: flex;
     align-items: center;
     gap: 6px;
-    min-height: 27px;
-    padding: 3px 10px 3px 8px;
+    min-height: 26px;
+    padding: 3px 8px;
     color: var(--ink-strong);
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 600;
 }
 
@@ -1049,26 +1101,13 @@ body {
     white-space: nowrap;
 }
 
-.ghr-tree-leader {
-    flex: 1 1 auto;
-    min-width: 8px;
-    border-bottom: 1px dotted var(--leader);
-}
-
-.ghr-tree-count {
-    flex: 0 0 auto;
-    color: var(--ink-3);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-}
-
 .ghr-tree-file {
     position: relative;
     display: block;
-    min-height: 27px;
-    padding: 4px 10px 4px 22px;
+    min-height: 26px;
+    padding: 3px 8px 3px 20px;
     color: var(--ink);
-    font-size: 14px;
+    font-size: 13.5px;
     text-decoration: none;
     white-space: nowrap;
     overflow: hidden;
@@ -1080,7 +1119,7 @@ body {
 }
 
 .ghr-tree-file-off {
-    color: color-mix(in srgb, var(--ink-muted) 78%, var(--page));
+    color: var(--ink-muted);
     cursor: default;
 }
 
@@ -1092,16 +1131,6 @@ body {
     background-color: var(--accent-soft);
     color: var(--accent);
     font-weight: 650;
-}
-
-.ghr-tree-file.is-current::before {
-    content: "";
-    position: absolute;
-    left: 10px;
-    top: 0.85em;
-    width: 4px;
-    height: 4px;
-    background-color: var(--accent);
 }
 
 .ghr-tree-file.is-current:hover {
@@ -1120,7 +1149,6 @@ body {
     overflow-wrap: anywhere;
     color: var(--ink-muted);
     font-size: 12.5px;
-    font-style: italic;
     line-height: 1.55;
     text-wrap: pretty;
 }
@@ -1133,12 +1161,12 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   Inside this document
+   On this page
    -------------------------------------------------------------------------- */
 
 .ghr-toc-body {
     max-height: min(46svh, 420px);
-    padding: 0 0 6px;
+    padding: 0 0 8px;
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--line-strong) transparent;
@@ -1149,55 +1177,21 @@ body {
     padding: 0;
     list-style: none;
     font-size: 13.5px;
-    line-height: 1.4;
+    line-height: 1.45;
 }
 
 .ghr-toc-list .ghr-toc-list {
-    margin-left: 9px;
-    padding-left: 9px;
-    border-left: 1px solid var(--line-soft);
-}
-
-.ghr-toc-item {
-    border-bottom: 1px solid var(--line-soft);
-}
-
-.ghr-toc-item + .ghr-toc-item .ghr-toc-list {
-    border-bottom: 0;
+    margin-left: 2px;
+    padding-left: 13px;
 }
 
 .ghr-toc-link {
-    position: relative;
-    display: flex;
-    align-items: baseline;
-    gap: 7px;
-    padding: 5px 10px 5px 11px;
+    display: block;
+    padding: 5px 8px;
     color: var(--ink);
     text-decoration: none;
-}
-
-.ghr-toc-text {
-    flex: 0 1 auto;
     overflow-wrap: break-word;
     text-wrap: pretty;
-}
-
-.ghr-toc-leader {
-    flex: 1 1 auto;
-    min-width: 10px;
-    border-bottom: 1px dotted var(--leader);
-    transform: translateY(-3px);
-}
-
-.ghr-toc-no {
-    flex: 0 0 auto;
-    color: var(--ink-3);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
-}
-
-.ghr-toc-link.is-current .ghr-toc-no {
-    color: var(--accent);
 }
 
 /* Nested entries step back so the top level carries the document's shape. */
@@ -1215,16 +1209,6 @@ body {
     background-color: var(--accent-soft);
     color: var(--accent);
     font-weight: 650;
-}
-
-.ghr-toc-link.is-current::before {
-    content: "";
-    position: absolute;
-    left: 4px;
-    top: 0.95em;
-    width: 4px;
-    height: 4px;
-    background-color: var(--accent);
 }
 
 .ghr-toc-link.is-current:hover {
@@ -1260,10 +1244,9 @@ body {
 .ghr-error-card h1 {
     margin: 0 0 10px;
     color: var(--ink-strong);
-    font-family: var(--serif);
-    font-size: 1.85rem;
-    font-weight: 500;
-    line-height: 1.12;
+    font-size: 1.5rem;
+    font-weight: 650;
+    line-height: 1.2;
     letter-spacing: -0.02em;
     text-wrap: balance;
 }
@@ -1273,6 +1256,7 @@ body {
     max-width: 62ch;
     overflow-wrap: anywhere;
     color: var(--ink-muted);
+    font-size: 15.5px;
     line-height: 1.6;
     text-wrap: pretty;
 }
@@ -1368,6 +1352,7 @@ body {
     .ghr-go,
     .ghr-github,
     .ghr-btn,
+    .ghr-theme,
     .ghr-wordmark,
     .ghr-tree-toggle,
     .ghr-tree-chevron,
@@ -1416,8 +1401,8 @@ body {
 
     .ghr-tree-head {
         min-height: 0;
-        padding: 0 6px 8px 2px;
-        border-bottom: 1px solid var(--ink);
+        padding: 0 2px 8px;
+        border-bottom: 1px solid var(--line-strong);
         cursor: default;
     }
 
@@ -1436,13 +1421,9 @@ body {
         padding: 0 4px 8px 0;
     }
 
-    .ghr-tree-nav {
-        font-size: 14px;
-    }
-
     .ghr-tree-list .ghr-tree-list {
-        margin-left: 4px;
-        padding-left: 8px;
+        margin-left: 0;
+        padding-left: 14px;
     }
 
     .ghr-tree-file,
@@ -1452,10 +1433,6 @@ body {
 
     .ghr-tree-file {
         padding-left: 18px;
-    }
-
-    .ghr-tree-file.is-current::before {
-        left: 6px;
     }
 
     .ghr-tree-note {
@@ -1506,15 +1483,15 @@ body {
         width: auto;
         max-height: calc(100svh - var(--bar-height) - 50px);
         margin: 0;
-        padding: 12px 0 6px;
-        border: 1px solid var(--line-strong);
+        padding: 0;
+        border: 0;
         background: none;
     }
 
     .ghr-toc-head {
         min-height: 0;
-        padding: 0 14px 9px;
-        border-bottom: 1px solid var(--ink);
+        padding: 0 2px 9px;
+        border-bottom: 1px solid var(--line-strong);
         cursor: default;
     }
 
@@ -1530,20 +1507,16 @@ body {
         flex: 1 1 auto;
         min-height: 0;
         max-height: none;
-        padding: 0 6px 6px;
+        padding: 2px 0 0;
     }
 
     .ghr-toc-list {
-        font-size: 13.5px;
+        font-size: 13px;
     }
 
     .ghr-toc-list .ghr-toc-list {
-        margin-left: 4px;
-        padding-left: 8px;
-    }
-
-    .ghr-toc-item:last-child {
-        border-bottom: 0;
+        margin-left: 0;
+        padding-left: 14px;
     }
 }
 
@@ -1564,13 +1537,27 @@ body {
         padding: 0;
     }
 
-    .ghr-github-text {
+    .ghr-github-text,
+    .ghr-theme-label {
         display: none;
     }
 
     .ghr-github-icon {
         width: 11px;
         height: 11px;
+    }
+
+    .ghr-theme {
+        width: 34px;
+        height: 34px;
+        min-height: 0;
+        padding: 0;
+    }
+
+    .ghr-theme-fixed {
+        width: 34px;
+        height: 34px;
+        padding: 0;
     }
 
     .ghr-reader {
@@ -1582,21 +1569,13 @@ body {
         padding-left: 10px;
     }
 
-    .ghr-tree-nav {
-        font-size: 14.5px;
-    }
-
     .ghr-toc-list {
-        font-size: 14px;
+        font-size: 13.5px;
     }
 
     .ghr-toc-link {
         min-height: 34px;
-        padding: 7px 10px 7px 13px;
-    }
-
-    .ghr-toc-link.is-current::before {
-        left: 5px;
+        padding: 7px 8px;
     }
 
     .ghr-tree-folder-head,
@@ -1609,10 +1588,6 @@ body {
         line-height: 1.64;
     }
 
-    #ghr-content h1 {
-        font-size: 2.2rem;
-    }
-
     #ghr-content h2 {
         margin-top: 1.9em;
     }
@@ -1622,7 +1597,6 @@ body {
     }
 
     .ghr-lede {
-        font-size: 1.04rem;
         margin-bottom: 28px;
     }
 
@@ -1637,9 +1611,6 @@ body {
         padding: 0 14px;
     }
 
-    .ghr-error-card h1 {
-        font-size: 1.6rem;
-    }
 }
 
 /* Two rows on phones: the wordmark and the GitHub link keep their places while
@@ -1651,7 +1622,7 @@ body {
 
     .ghr-bar-inner {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) auto auto;
         align-items: center;
         gap: 2px 10px;
         padding: 8px 14px;
@@ -1660,13 +1631,24 @@ body {
 
     .ghr-wordmark {
         grid-area: 1 / 1;
+        justify-self: start;
     }
 
     .ghr-github {
-        grid-area: 1 / 2;
+        grid-area: 1 / 3;
         justify-self: end;
         justify-content: center;
         padding: 0;
+    }
+
+    .ghr-theme {
+        grid-area: 1 / 2;
+        justify-self: end;
+    }
+
+    .ghr-theme-fixed {
+        top: 12px;
+        right: 12px;
     }
 
     .ghr-crumbs {
@@ -1706,8 +1688,6 @@ body {
         --line: #d7d2c6;
         --line-soft: #e4ded1;
         --line-strong: #bfb5a2;
-        --rule: #cfc4ae;
-        --leader: #b3a894;
         --subtle: #f6f2e8;
         --code-bg: #f7f3ea;
         --accent: #111111;
@@ -1726,6 +1706,7 @@ body {
 
     .ghr-bar,
     #ghr-progress,
+    .ghr-theme,
     .ghr-hero,
     .ghr-tree,
     .ghr-toc,

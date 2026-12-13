@@ -7,8 +7,26 @@
     <title>GitHub Reader</title>
     <meta name="description" content="Read a GitHub repository's Markdown on a quiet page. Paste owner/repo, follow links between files, and print or read in light or dark.">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4ecdc">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14110d">
+    <meta name="theme-color" content="#f4ecdc">
+    <script>
+        // Resolve the theme before the first paint so a stored choice never flashes.
+        (function () {
+            var mode = "system";
+            try {
+                var stored = localStorage.getItem("ghr-theme");
+                if (stored === "light" || stored === "dark") mode = stored;
+            } catch (error) { /* storage is optional */ }
+
+            var dark = mode === "dark" ||
+                (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+            var root = document.documentElement;
+            root.dataset.theme = dark ? "dark" : "light";
+            root.dataset.themeMode = mode;
+
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.content = dark ? "#14110d" : "#f4ecdc";
+        })();
+    </script>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f4ecdc'/%3E%3Cpath d='M0 4h32' stroke='%237d2c1f' stroke-width='3'/%3E%3Cpath d='M6 12h20M6 17h20M6 22h12' stroke='%231b1814' stroke-width='2'/%3E%3C/svg%3E">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/markdown-it/13.0.2/markdown-it.min.js" integrity="sha512-ohlWmsCxOu0bph1om5eDL0jm/83eH09fvqLDhiEdiqfDeJbEvz4FSbeY0gLJSVJwQAp0laRhTXbUQG+ZUuifUQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -31,6 +49,20 @@
                 <span class="ghr-path" id="ghr-path"></span>
                 <span class="ghr-ref" id="ghr-ref" hidden></span>
             </div>
+            <button type="button" class="ghr-theme" data-theme-toggle aria-label="Theme: System" title="Theme: System">
+                <svg class="ghr-theme-icon" data-icon="system" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="3" width="12" height="8" rx="1"></rect>
+                    <path d="M6 14h4M8 11v3"></path>
+                </svg>
+                <svg class="ghr-theme-icon" data-icon="light" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="8" cy="8" r="3"></circle>
+                    <path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"></path>
+                </svg>
+                <svg class="ghr-theme-icon" data-icon="dark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6Z"></path>
+                </svg>
+                <span class="ghr-theme-label">System</span>
+            </button>
             <a class="ghr-github" id="ghr-github" href="https://github.com/" target="_blank" rel="noopener noreferrer" aria-label="Open on GitHub">
                 <span class="ghr-github-text">Open on GitHub</span>
                 <svg class="ghr-github-icon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -43,6 +75,20 @@
 
     <main>
         <section class="ghr-hero" id="ghr-search">
+            <button type="button" class="ghr-theme ghr-theme-fixed" data-theme-toggle aria-label="Theme: System" title="Theme: System">
+                <svg class="ghr-theme-icon" data-icon="system" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="2" y="3" width="12" height="8" rx="1"></rect>
+                    <path d="M6 14h4M8 11v3"></path>
+                </svg>
+                <svg class="ghr-theme-icon" data-icon="light" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="8" cy="8" r="3"></circle>
+                    <path d="M8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1"></path>
+                </svg>
+                <svg class="ghr-theme-icon" data-icon="dark" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6Z"></path>
+                </svg>
+                <span class="ghr-theme-label">System</span>
+            </button>
             <div class="ghr-hero-inner">
                 <h1 class="ghr-title">GitHub Reader</h1>
                 <p class="ghr-lede">Read a repository's Markdown without the rest of GitHub. Paste an owner/repo and its README opens here.</p>
@@ -70,7 +116,7 @@
         <section class="ghr-reader" id="ghr-view" hidden>
             <aside class="ghr-tree" id="ghr-tree" aria-labelledby="ghr-tree-title" data-open="false">
                 <div class="ghr-tree-head" id="ghr-tree-head">
-                    <h2 class="ghr-tree-title" id="ghr-tree-title">Repository index</h2>
+                    <h2 class="ghr-tree-title" id="ghr-tree-title">Files</h2>
                     <button type="button" class="ghr-tree-toggle" id="ghr-tree-toggle" aria-expanded="false"
                         aria-controls="ghr-tree-body">
                         <span class="ghr-sr-only" id="ghr-tree-toggle-label">Show files</span>
@@ -100,7 +146,7 @@
             <div class="ghr-main">
                 <aside class="ghr-toc" id="ghr-toc" aria-labelledby="ghr-toc-title" data-open="false" hidden>
                     <div class="ghr-toc-head" id="ghr-toc-head">
-                        <h2 class="ghr-toc-title" id="ghr-toc-title">Inside this document</h2>
+                        <h2 class="ghr-toc-title" id="ghr-toc-title">On this page</h2>
                         <button type="button" class="ghr-toc-toggle" id="ghr-toc-toggle" aria-expanded="false"
                             aria-controls="ghr-toc-body">
                             <span class="ghr-sr-only" id="ghr-toc-toggle-label">Show contents</span>
@@ -111,7 +157,7 @@
                         </button>
                     </div>
 
-                    <nav class="ghr-toc-body" id="ghr-toc-body" aria-label="Inside this document">
+                    <nav class="ghr-toc-body" id="ghr-toc-body" aria-label="On this page">
                         <ol class="ghr-toc-list" id="ghr-toc-list"></ol>
                     </nav>
                 </aside>
@@ -140,6 +186,7 @@
     </main>
 
     <p class="ghr-sr-only" id="ghr-status" role="status" aria-live="polite"></p>
+    <p class="ghr-sr-only" id="ghr-theme-status" role="status" aria-live="polite"></p>
 
     <script src="script/ghr.js"></script>
 </body>

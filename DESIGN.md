@@ -1,16 +1,14 @@
 ---
 name: GitHub Reader
-description: A quiet reading page for a repository's Markdown, set like a well-made paper.
+description: A quiet reading page for a repository's Markdown, with a clean sans apparatus around a serif column.
 colors:
   page: "#f4ecdc"
   paper: "#fbf6ea"
   ink: "#1b1814"
   ink-strong: "#12100c"
   ink-muted: "#6d6353"
-  rule: "#c9bda8"
   rule-soft: "#e3d9c6"
   rule-strong: "#b9ab92"
-  leader: "#b0a289"
   tint: "#ece1cd"
   code-bg: "#f7f0e2"
   oxblood: "#7d2c1f"
@@ -19,11 +17,41 @@ colors:
   danger: "#99291c"
 typography:
   display:
-    fontFamily: "Iowan Old Style, Palatino Linotype, Palatino, Book Antiqua, Georgia, serif"
-    fontSize: "clamp(2.8rem, 7.2vw, 4.5rem)"
-    fontWeight: 500
-    lineHeight: 0.96
-    letterSpacing: "-0.028em"
+    fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "clamp(2.6rem, 6.8vw, 4.1rem)"
+    fontWeight: 650
+    lineHeight: 1.02
+    letterSpacing: "-0.035em"
+  ui:
+    fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "15.5px"
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: "0em"
+  small:
+    fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "13.5px"
+    fontWeight: 400
+    lineHeight: 1.45
+    letterSpacing: "0em"
+  hint:
+    fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "12.5px"
+    fontWeight: 400
+    lineHeight: 1.5
+    letterSpacing: "0em"
+  lead:
+    fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "1.05rem"
+    fontWeight: 400
+    lineHeight: 1.6
+    letterSpacing: "0em"
+  heading:
+    fontFamily: "ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 650
+    lineHeight: 1.2
+    letterSpacing: "-0.02em"
   title:
     fontFamily: "Iowan Old Style, Palatino Linotype, Palatino, Book Antiqua, Georgia, serif"
     fontSize: "clamp(2.4rem, 5.2vw, 3.15rem)"
@@ -73,6 +101,12 @@ components:
     backgroundColor: "{colors.page}"
     textColor: "{colors.ink}"
     padding: "8px 20px"
+  theme-control:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink-muted}"
+    rounded: "{rounded.none}"
+    height: "32px"
+    padding: "0 8px"
   button-primary:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.page}"
@@ -95,10 +129,14 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.none}"
     padding: "14px 16px"
-  tree-row:
+  file-row:
     backgroundColor: "transparent"
     textColor: "{colors.ink}"
-    padding: "4px 10px 4px 22px"
+    padding: "3px 8px 3px 20px"
+  toc-row:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    padding: "5px 8px"
 ---
 
 # Design System: GitHub Reader
@@ -107,115 +145,123 @@ components:
 
 **Creative North Star: "The Well-Set Paper"**
 
-The reader is a well-set paper, not a documentation site with a coat of paint. The repository is the standing head, the file list is the paper's index, the outline is its "Inside" rail, and the document is the lead story. The ground is warm rag stock, the ink is warm black, and oxblood is the second ink used for the reader's own hand: section numbers, links, the progress fringe, the mark on the section you are in. Nothing else is allowed a colour.
+The reading column is the paper; everything around it is a clean apparatus. The document is set in a warm serif on rag stock, with numbered section rules and oxblood only as the second ink. The masthead, landing page, file list, outline, buttons, fields, and failure states are the system sans: quiet, legible, and clearly not part of the text. The serif is reserved for reading; it never labels a control.
 
-The build refuses the category's card-on-canvas shell: no rounded panels, no shadows, no chips, no blue. Structure comes from printed rules — a 1px and a 2px line under the masthead, a 2px rule above each section slug, dotted leaders between an index label and its datum, square state marks. Type does the rest: a serif column for the text, letterspaced sans capitals for every label, and a serif ordinal in oxblood wherever the page counts something.
+The rails are deliberately plain. No dotted leaders, counts, ordinals, boxes, or nested guide rules: a single hairline under each rail label, indentation for nesting, and a restrained oxblood tint for the one current item carry all the structure they need. The article keeps its numbered section openers because they belong to the document; the chrome keeps no newspaper furniture at all.
 
-Warm cream is a deliberate, user-pinned choice, not a default: the warmth is answered by ink weight, a strict two-ink palette, and print furniture rather than by soft cards or decorative texture. Every number on the page is real — folder counts are computed from the tree, outline ordinals are the document's own heading order, and section numbers are the section order. No page folios or reading-time figures are invented.
+Warm cream and oxblood are a deliberate, user-pinned palette. The weight of the ink, the strict two-ink discipline, and the lack of cards or shadows keep it from reading as decoration. Every number shown is real: section numbers come from the document's order, and nothing invents folios or counts. The theme control defaults to the system scheme, stores an explicit Light or Dark choice, and resolves before the first paint.
 
 **Key Characteristics:**
-- Warm rag ground, warm black ink, one oxblood second ink.
-- Rules, leaders, and square marks instead of cards and shadows.
-- A 596px serif reading column at a 65–75 character measure.
-- Letterspaced sans capitals for labels; serif for all reading and for ordinals.
-- Flat to the page: no gradients, no blur, no radius, no elevation.
-- Real, derived data only.
+- Serif reading column on warm rag stock; sans apparatus everywhere else.
+- Warm black ink and one oxblood second ink.
+- Plain ruled rails with no leaders, counts, ordinals, or boxes.
+- Flat: no gradients, blur, radius, or elevation.
+- System theme by default; Light and Dark remembered.
+- Real data only.
 
 ## Colors
 
-A two-ink print palette on warm stock: paper, ink, and oxblood, with hairline rules doing the work colour usually does.
+A two-ink print palette on warm stock, with the theme control using the same ink and line tokens.
 
 ### Primary
-- **Oxblood** (#7d2c1f, light; #d98b7a, dark): links inside the document, section numbers, the progress fringe, current-state marks, hover states. Never used as a fill behind light text.
-- **Oxblood Deep** (#5e1f15, light; #eaab9c, dark): link and action hover only.
+- **Oxblood** (#7d2c1f, light; #d98b7a, dark): links inside the document, section numbers, the progress fringe, current-state text and tint. Never a fill behind light text.
+- **Oxblood Deep** (#5e1f15, light; #eaab9c, dark): link and action hover.
 
 ### Neutral
-- **Rag Page** (#f4ecdc, light; #14110d, dark): the page ground and the sticky masthead's field.
-- **Paper** (#fbf6ea, light; #1b1711, dark): the input field and any surface that must read as stock, never as a card.
+- **Rag Page** (#f4ecdc, light; #14110d, dark): page ground, sticky masthead, and the landing.
+- **Paper** (#fbf6ea, light; #1b1711, dark): the input field; never a card.
 - **Ink** (#1b1814, light; #e9dfcd, dark): running text, labels, rules.
 - **Ink Strong** (#12100c, light; #f6eddc, dark): titles and strong emphasis.
-- **Ink Muted** (#6d6353, light; #a99c86, dark): standfirsts, metadata, secondary navigation.
-- **Rule** (#c9bda8, light; #4a4030, dark), **Rule Soft** (#e3d9c6, light; #2c2519, dark), **Rule Strong** (#b9ab92, light; #574b39, dark): hairlines, row separators, and heavier rules in that order.
-- **Leader** (#b0a289, light; #86765c, dark): the dotted leader only.
-- **Tint** (#ece1cd, light; #201b14, dark): hover fills and the inactive half of a double rule.
+- **Ink Muted** (#6d6353, light; #a99c86, dark): standfirst, metadata, secondary navigation, unclickable files.
+- **Rule Soft** (#e3d9c6, light; #2c2519, dark) and **Rule Strong** (#b9ab92, light; #574b39, dark): row separators and rail headers.
+- **Tint** (#ece1cd, light; #201b14, dark): hover fills.
 - **Code** (#f7f0e2, light; #1f1a13, dark): inline code and extracts.
 
 ### Named Rules
 
-**The Second Ink Rule.** Oxblood is a printing ink. It may underline, tick, number, and mark; it may not fill a button, a card, or a badge.
+**The Second Ink Rule.** Oxblood is a printing ink. It may underline, number, tint, and mark; it may not fill a button, a card, or a badge.
 
 **The Achromatic Field Rule.** The page around the column stays paper and ink. Colour appears only at the frame's edge (the progress fringe) and at the reader's exact position (the current mark).
 
 ## Typography
 
-**Display & Body:** Iowan Old Style, with Palatino, Book Antiqua, and Georgia as fallbacks; **Labels:** the system sans; **Code:** the system mono. No webfont is loaded, by user decision. The serif reads like a book page; the sans never sets reading text and exists only as small capitals with wide tracking.
+**Display & UI:** the system sans, with the full weight range available. **Reading:** Iowan Old Style, with Palatino, Book Antiqua, and Georgia fallbacks. **Code:** the system mono. No webfont is loaded, by user decision.
+
+The separation is absolute: the serif sets the title, standfirst, body, quotes, tables, and code captions only. The moment text is a label, a path, a heading of the app, a button, a rail row, or an error, it is the sans.
 
 ### Hierarchy
-- **Display** (500, `clamp(2.8rem, 7.2vw, 4.5rem)`, 0.96, -0.028em): the landing wordmark only.
-- **Title** (500, `clamp(2.4rem, 5.2vw, 3.15rem)`, 0.99, -0.022em): the document's h1 when it is the title.
-- **Standfirst** (italic, 1.1em, 1.5): the first paragraph after a title, closed by a hairline.
-- **Section slug** (700 sans, 11.5px, 1.6, 0.17em, uppercase, 2px ink rule above, oxblood serif ordinal at 16px): the repeated shallowest heading level — h1, h2, h3, whichever the document repeats. A lone h1 stays a title.
+- **Display** (650 sans, `clamp(2.6rem, 6.8vw, 4.1rem)`, 1.02, -0.035em): the landing wordmark.
+- **UI** (400 sans, 15.5px, 1.5): supporting copy and the failure message.
+- **Lead** (400 sans, 1.05rem, 1.6): the landing lede.
+- **Small** (400 sans, 13.5px, 1.45): masthead path and context, rail rows, examples.
+- **Hint** (400 sans, 12.5px, 1.5): hints, field errors, rail notes, nested outline entries.
+- **Title** (500 serif, `clamp(2.4rem, 5.2vw, 3.15rem)`, 0.99, -0.022em): the document's h1 when it is the title.
+- **Standfirst** (italic serif, 1.1em, 1.5): the first paragraph after a title, closed by a hairline.
+- **Section slug** (700 sans, 11.5px, 1.6, 0.17em, uppercase, 2px ink rule above, oxblood serif section number at 16px): the repeated shallowest heading level, h1 to h6.
 - **Subhead** (600 serif, 1.18em, 1.32): h3 inside a slugged section.
-- **Body** (400 serif, 17.5px, 1.66, 596px measure): everything that is read.
-- **Label** (700 sans, 11px, 0.16em, uppercase): masthead wordmark, rail labels, buttons, actions, metadata.
-- **Mono** (12.5px pre, 1.62; 0.82em inline): code, paths, and tabular numbers only.
+- **Body** (400 serif, 17.5px, 1.66, 596px measure): the document.
+- **Heading** (650 sans, 1.5rem, 1.2, -0.02em): the failure title.
+- **Label** (700 sans, 11px, 0.16em, uppercase): wordmark, rail labels, theme control, buttons, metadata.
+- **Mono** (12.5px pre; 0.82em inline): code, paths, tabular numbers.
 
 ### Named Rules
 
-**The One Reading Face Rule.** No sans or mono sets a paragraph, heading, or standfirst. Sans is a label voice; mono is a code voice.
+**The Column Rule.** The serif never appears outside `#ghr-content`. Chrome, rails, the landing, and failures are sans.
 
-**The Ordinal Rule.** Numbers that appear in the serif are real order (section numbers, outline ordinals) and are set in oxblood with tabular figures. No invented folios.
+**The Ordinal Rule.** Section numbers are the document's own order and are set in oxblood with tabular figures. The outline shows no numbers, and no folios or counts are invented.
 
 ## Layout
 
-A three-column newspaper shell at 1440px and wider: a 200px ruled file index, a 596px reading column, and a 214px boxed "Inside this document" rail, separated by 38px gutters. The shell is capped at 1126px including padding, so the paper keeps real outer margins. At 1024–1439px the outline folds into a panel above the column; below 1024px the file index also folds into a panel above the document. The masthead is a 62px sticky bar (76px on phones, two rows) carrying the wordmark, repository standing head, italic file path, branch chip, and the GitHub action.
+A three-column shell at 1440px and wider: a 200px plain file list, a 596px reading column, and a 214px plain outline, separated by 38px gutters, inside a 1126px shell. At 1024–1439px the outline folds into a panel above the column; below 1024px the file list also folds. Panels are separated by a single top and bottom hairline, with a hairline under the label; there are no boxes or side borders.
 
-Vertical rhythm is 4/8/16/24/34/44px, with more space above a section slug than below it (2.2em above, 0.95em below). Paragraphs sit 1.02em apart; the document's last child loses its bottom margin. The reading measure is fixed by the 596px column, not by paragraph width.
+The masthead is a 62px sticky bar (76px on phones, two rows) carrying the wordmark, the repository, the file path, the branch chip, the theme control, and the GitHub action. On the landing the same theme control sits fixed at the top right. Vertical rhythm is 4/8/16/24/34/44px; section openers keep more space above than below (2.2em / 0.95em), and paragraphs sit 1.02em apart.
 
-**Breakpoints:** 560px (masthead reflows to two rows), 640px (mobile scale and padding), 1023px (file index becomes a rail), 1439px (outline becomes a rail).
+**Breakpoints:** 560px (masthead reflows to two rows), 640px (mobile scale, theme label hidden), 1023px (file list becomes a rail), 1439px (outline becomes a rail).
 
 ## Elevation & Depth
 
-There are no shadows, no blurs, no gradients, and no elevation on the page. Depth is entirely typographic: the 2px masthead rule sits under a 1px rule with a 3px gap; section rules are 2px; row separators are 1px; the rail box is a 1px border. The only moving gradient is the loading sweep, which is a status signal, not decoration.
+No shadows, blurs, gradients, or elevation. Depth is typographic: a 1px + 2px masthead rule pair with a 3px gap, a 2px section rule, 1px row separators, and a 1px rule under each rail label. The only looped motion is the loading sweep, which is a status cue.
 
 **Shadow Vocabulary:** none.
 
 ## Shapes
 
-Everything is a right angle. `border-radius` is 0 on the input, buttons, rail boxes, code extracts, tables, and images. Meaning is carried by square marks: a 4–5px oxblood square marks the current file and the current outline entry; the file index's folders carry dotted leaders and real counts; the outline carries dotted leaders and ordinals. Rules are 1px for rows, 2px for section and failure openers, and a 1px + 2px pair for the masthead.
+Everything is a right angle; `border-radius` is 0 on fields, buttons, code, tables, images, and the theme control. Meaning is carried by rules, indentation, weight, and one restrained tint. The current file and current outline entry share the same treatment: oxblood text, 650 weight, and an oxblood-soft tint. No squares, leaders, counts, or ordinals are used in the rails.
 
 ## Components
 
-**Masthead.** Sticky, page-coloured, a 1px ink rule on the inner bar and a 2px ink rule 3px below it. Wordmark is 11px sans capitals; the repository is 17px serif bold; the file is 15px serif italic muted; the branch chip is 11px sans capitals in a 1px square border; the GitHub action is 11px sans capitals with an oxblood 10px arrow, underlining on hover.
+**Masthead.** Sticky, page-coloured; a 1px ink rule on the inner bar and a 2px ink rule 3px below. The wordmark is 11px sans capitals; the repository is 15.5px sans 650; the file path is 13.5px sans muted; the branch chip is 11px sans capitals in a 1px square border; the theme control and GitHub action are 11px sans capitals.
 
-**File index.** A ruled list, no box at desktop width. Folder rows are serif 600 with a dotted leader to a real recursive file count in 11px muted tabular figures. File rows are serif 14px; a muted, unclickable file is set in a warm grey; the current file is oxblood, 650 weight, on an oxblood-soft tint with a 4px square. At phone widths the index becomes a 1px-bordered panel with a 32px fold button and 34px rows.
+**Theme control.** A button with a 14px line icon and a `System`, `Light`, or `Dark` label; 32px tall in the masthead, 34px square (label hidden) at 640px and below, and fixed at the landing's top right. Hover adds a 1px rule-coloured border and a tint; focus uses the global 2px oxblood ring. Each press moves through the available modes and updates the stored choice; leaving System always changes the visible scheme. System is the default and follows the device.
 
-**Inside this document.** A 1px-bordered box at 1440px with a ruled 11px caps label, then a nested `<ol>` of links. Each row is label, dotted leader, and oxblood-capable ordinal, separated by hairlines. The current section is oxblood 650 on a tint with a 4px square. The rail is sticky, scrolls internally, and folds into a panel with a 32px chevron below 1440px.
+**File list.** A plain sans list at 13.5px. Folders are 600 with a 12px chevron; files are 400. Nesting is indentation only. The current file is oxblood 650 on an oxblood-soft tint. Unclickable files are muted; no counts, leaders, or squares. At phone widths the list is a panel with a 32px fold button and 34px rows.
 
-**Section slug.** A 2px ink rule, then a 16px serif oxblood ordinal and an 11.5px sans caps label. Applied to the shallowest repeated heading level by the outline renderer; counters increment only for slugs.
+**Outline.** A plain 13.5px sans list under an 11px caps label and a single hairline. Nested headings are indented and muted; the current entry is oxblood 650 on a tint. No ordinals, leaders, boxes, or row rules. It folds at 1440px, sticks while reading, and scrolls internally.
 
-**Extract (code).** A 1px rule-strong border, 0 radius, code-bg fill, 12.5px mono, 14px/16px padding. Tab focus is granted only when the block actually scrolls sideways; the focus ring is the global 2px oxblood ring.
+**Section slug.** A 2px ink rule, a 16px serif oxblood section number, and an 11.5px sans caps label, applied to the repeated shallowest heading level.
 
-**Field and Go.** A rectangular 56px field, 1px ink-muted border, paper ground, serif 17px input with an italic placeholder, and a square ink-filled Go block inset 4px; focus is a 2px oxblood outline at 2px offset; hover darkens the border to ink.
+**Extract (code).** A 1px rule-strong border, 0 radius, code-bg fill, 12.5px mono, 14px/16px padding. Only a code block that actually scrolls sideways enters the tab order.
 
-**Failure.** No card. A 2px ink rule at the column's top, a serif 1.85rem title, a muted message at 62ch, then a hairline and two rectangular actions (ink primary, 1px ghost). It occupies the column the document would have used.
+**Field and Go.** A rectangular 56px field, 1px ink-muted border, paper ground, 15.5px sans input with a muted placeholder, and a square ink-filled Go block. Focus is a 2px oxblood outline at 2px offset.
+
+**Failure.** No card: a 2px ink rule, a 24px sans 650 title, muted 15.5px copy, then a hairline and two rectangular actions. It occupies the column the document would have used.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep the reading column at 596px and body at 17.5px/1.66.
-- **Do** let rules, dotted leaders, and square marks carry structure and state.
-- **Do** set labels in 11px sans capitals with 0.16em tracking.
-- **Do** use oxblood only as ink: links, ordinals, marks, the progress fringe.
-- **Do** derive every number from real data (tree counts, heading order, section order).
-- **Do** keep the 1px + 2px masthead pair and the 2px section rules.
-- **Do** respect the system colour scheme and `prefers-reduced-motion`.
+- **Do** keep the serif inside the reading column, and set every piece of chrome in the system sans.
+- **Do** keep body at 17.5px/1.66 and the column at 596px.
+- **Do** separate rails with one hairline under the label and indentation alone.
+- **Do** mark the current item with oxblood text, 650 weight, and a faint tint.
+- **Do** default the theme to the system scheme, resolve it before paint, and remember an explicit choice.
+- **Do** let rules carry structure: 1px rows, 2px section and failure openers, a 1px + 2px masthead pair.
+- **Do** derive numbers from real order; no invented folios, counts, or statistics.
 
 ### Don't:
+- **Don't** set chrome, rails, landing copy, or errors in the reading serif.
+- **Don't** add dotted leaders, counts, ordinals, boxes, or nested guide rules to the rails.
 - **Don't** add cards, shadows, blurs, gradients, or rounded corners.
 - **Don't** fill a surface with oxblood or introduce a second accent hue.
-- **Don't** set body text, headings, or standfirsts in sans or mono.
-- **Don't** invent folios, page counts, reading times, or repository statistics.
 - **Don't** put a kicker above a heading, a side stripe on a box, or an emoji icon.
 - **Don't** use blue, GitHub's link colour, or GitHub's card chrome.
-- **Don't** bind the section slug to `h2` alone; bind it to the document's repeated shallowest level.
+- **Don't** let a stored theme block the system default on a first visit.

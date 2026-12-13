@@ -51,3 +51,73 @@ tocWidth.addEventListener("change", syncTocOpen);
 window.addEventListener("scroll", updateProgress, { passive: true });
 window.addEventListener("resize", updateProgress);
 window.addEventListener("resize", () => markScrollableCode($("#ghr-content")));
+
+// Theme: system by default, with an explicit light or dark override that
+// survives a reload. The head script has already resolved the first paint.
+const THEME_MODES = ["system", "light", "dark"];
+const THEME_LABELS = { system: "System", light: "Light", dark: "Dark" };
+const THEME_COLORS = { light: "#f4ecdc", dark: "#14110d" };
+
+const themeMedia = window.matchMedia("(prefers-color-scheme: dark)");
+const themeButtons = Array.from(document.querySelectorAll("[data-theme-toggle]"));
+const themeStatus = $("#ghr-theme-status");
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+let themeMode = document.documentElement.dataset.themeMode;
+if (THEME_MODES.indexOf(themeMode) < 0) themeMode = "system";
+
+let systemTheme = () => (themeMedia.matches ? "dark" : "light");
+
+let resolvedTheme = () =>
+    themeMode === "dark" || (themeMode === "system" && themeMedia.matches) ? "dark" : "light";
+
+// Leaving system always changes the picture; from there the other explicit
+// mode comes next, then back to system.
+let nextThemeMode = () => {
+    if (themeMode === "system") return systemTheme() === "dark" ? "light" : "dark";
+    return themeMode === systemTheme() ? "system" : systemTheme();
+};
+
+let paintTheme = (announce) => {
+    var theme = resolvedTheme();
+    var next = nextThemeMode();
+
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.themeMode = themeMode;
+    if (themeMeta) themeMeta.content = THEME_COLORS[theme];
+
+    themeButtons.forEach((button) => {
+        var label = button.querySelector(".ghr-theme-label");
+        if (label) label.textContent = THEME_LABELS[themeMode];
+        button.setAttribute(
+            "aria-label",
+            "Theme: " + THEME_LABELS[themeMode] + ". Switch to " + THEME_LABELS[next].toLowerCase() + "."
+        );
+        button.title = "Theme: " + THEME_LABELS[themeMode];
+    });
+
+    if (announce && themeStatus) themeStatus.textContent = THEME_LABELS[themeMode] + " theme";
+};
+
+let setTheme = (mode, announce) => {
+    themeMode = mode;
+    try {
+        if (mode === "system") localStorage.removeItem("ghr-theme");
+        else localStorage.setItem("ghr-theme", mode);
+    } catch (error) {
+        // Storage is optional; the choice still applies to this page.
+    }
+    paintTheme(announce);
+};
+
+themeButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+        setTheme(nextThemeMode(), true);
+    });
+});
+
+themeMedia.addEventListener("change", () => {
+    if (themeMode === "system") paintTheme(false);
+});
+
+paintTheme(false);
