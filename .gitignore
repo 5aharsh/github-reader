@@ -1,6 +1,3 @@
-# Working material from design verification
+.DS_Store
+.impeccable/
 .shots/
-
-# Design-round working state (the surface brief and design system are kept)
-.impeccable/decision/
-.impeccable/sketches/

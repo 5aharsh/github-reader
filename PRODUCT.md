@@ -53,7 +53,7 @@ Confirmed behaviour that future work must preserve:
 
 ## Evidence on Hand
 
-`README.md` — the product's real feature list and notes. Live repository content is fetched at runtime; no fixture documents ship. There are no marketing claims, testimonials, benchmarks or screenshots in the repository. Working screenshots of the incumbent UI are kept under `.shots/` (not shipping material).
+`README.md` — the product's real feature list and notes. Live repository content is fetched at runtime; no fixture documents ship. There are no marketing claims, testimonials, benchmarks or screenshots in the repository.
 
 ## Product Principles
 
