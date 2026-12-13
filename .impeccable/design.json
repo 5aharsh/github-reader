@@ -1,0 +1,414 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T12:11:30.047970+00:00",
+  "title": "Design System: GitHub Reader",
+  "extensions": {
+    "colorMeta": {
+      "page": {
+        "role": "neutral",
+        "displayName": "Rag Page",
+        "canonical": "#f4ecdc",
+        "tonalRamp": [
+          "#6e6a63",
+          "#928e84",
+          "#b7b1a5",
+          "#dcd4c6",
+          "#f6efe1",
+          "#f8f3e8",
+          "#faf6ef",
+          "#fcfaf6"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#fbf6ea",
+        "tonalRamp": [
+          "#716f69",
+          "#97948c",
+          "#bcb8b0",
+          "#e2ddd3",
+          "#fcf7ed",
+          "#fcf9f1",
+          "#fdfbf6",
+          "#fefdfa"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#1b1814",
+        "tonalRamp": [
+          "#0c0b09",
+          "#100e0c",
+          "#14120f",
+          "#181612",
+          "#3d3b37",
+          "#6b6966",
+          "#989795",
+          "#c6c5c4"
+        ]
+      },
+      "ink-strong": {
+        "role": "neutral",
+        "displayName": "Ink Strong",
+        "canonical": "#12100c",
+        "tonalRamp": [
+          "#080705",
+          "#0b0a07",
+          "#0e0c09",
+          "#100e0b",
+          "#363430",
+          "#656461",
+          "#949392",
+          "#c4c3c2"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#6d6353",
+        "tonalRamp": [
+          "#312d25",
+          "#413b32",
+          "#524a3e",
+          "#62594b",
+          "#837a6d",
+          "#a09a8f",
+          "#bdb9b2",
+          "#dad8d4"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#c9bda8",
+        "tonalRamp": [
+          "#5a554c",
+          "#797165",
+          "#978e7e",
+          "#b5aa97",
+          "#d1c7b5",
+          "#dcd4c6",
+          "#e7e1d8",
+          "#f2eee9"
+        ]
+      },
+      "rule-soft": {
+        "role": "neutral",
+        "displayName": "Rule Soft",
+        "canonical": "#e3d9c6",
+        "tonalRamp": [
+          "#666259",
+          "#888277",
+          "#aaa394",
+          "#ccc3b2",
+          "#e7dfcf",
+          "#ede6da",
+          "#f2eee5",
+          "#f8f6f1"
+        ]
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Rule Strong",
+        "canonical": "#b9ab92",
+        "tonalRamp": [
+          "#534d42",
+          "#6f6758",
+          "#8b806e",
+          "#a69a83",
+          "#c4b8a2",
+          "#d2c8b8",
+          "#e0d9ce",
+          "#eeeae4"
+        ]
+      },
+      "leader": {
+        "role": "neutral",
+        "displayName": "Leader",
+        "canonical": "#b0a289",
+        "tonalRamp": [
+          "#4f493e",
+          "#6a6152",
+          "#847a67",
+          "#9e927b",
+          "#bcb09b",
+          "#ccc3b2",
+          "#dbd5ca",
+          "#ebe8e2"
+        ]
+      },
+      "tint": {
+        "role": "neutral",
+        "displayName": "Tint",
+        "canonical": "#ece1cd",
+        "tonalRamp": [
+          "#6a655c",
+          "#8e877b",
+          "#b1a99a",
+          "#d4cab8",
+          "#efe6d4",
+          "#f3ecde",
+          "#f6f2e8",
+          "#faf8f2"
+        ]
+      },
+      "code-bg": {
+        "role": "neutral",
+        "displayName": "Code",
+        "canonical": "#f7f0e2",
+        "tonalRamp": [
+          "#6f6c66",
+          "#949088",
+          "#b9b4aa",
+          "#ded8cb",
+          "#f8f2e6",
+          "#faf5ec",
+          "#fbf8f2",
+          "#fdfbf8"
+        ]
+      },
+      "oxblood": {
+        "role": "primary",
+        "displayName": "Oxblood",
+        "canonical": "#7d2c1f",
+        "tonalRamp": [
+          "#38140e",
+          "#4b1a13",
+          "#5e2117",
+          "#70281c",
+          "#904c41",
+          "#aa766d",
+          "#c4a09a",
+          "#decac7"
+        ]
+      },
+      "oxblood-deep": {
+        "role": "primary",
+        "displayName": "Oxblood Deep",
+        "canonical": "#5e1f15",
+        "tonalRamp": [
+          "#2a0e09",
+          "#38130d",
+          "#461710",
+          "#551c13",
+          "#764138",
+          "#966d67",
+          "#b79a96",
+          "#d7c7c4"
+        ]
+      },
+      "danger": {
+        "role": "neutral",
+        "displayName": "Danger",
+        "canonical": "#99291c",
+        "tonalRamp": [
+          "#45120d",
+          "#5c1911",
+          "#731f15",
+          "#8a2519",
+          "#a8493e",
+          "#bd746b",
+          "#d19f99",
+          "#e6cac6"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Landing wordmark only."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The document's h1 when it is the title."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All reading text, 596px measure."
+      },
+      "subhead": {
+        "displayName": "Subhead",
+        "purpose": "h3 inside a section."
+      },
+      "section-slug": {
+        "displayName": "Section slug",
+        "purpose": "The repeated shallowest heading level, numbered and ruled."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Masthead, rails, buttons, metadata."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Code, paths, tabular figures."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ghr-set",
+        "value": "300ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "One document entrance: a 6px rise and fade."
+      },
+      {
+        "name": "ghr-loading-sweep",
+        "value": "1700ms ease-in-out infinite",
+        "purpose": "The loading rule's highlight; the only loop."
+      },
+      {
+        "name": "ghr-tree-shimmer",
+        "value": "1600ms ease-in-out infinite",
+        "purpose": "Tree skeleton while the file list loads."
+      },
+      {
+        "name": "ghr-state",
+        "value": "120ms ease",
+        "purpose": "Colour and border changes on labels, links, buttons."
+      },
+      {
+        "name": "ghr-fold",
+        "value": "160ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Rail chevrons."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "560px"
+      },
+      {
+        "name": "mobile",
+        "value": "640px"
+      },
+      {
+        "name": "tree-rail",
+        "value": "1023px"
+      },
+      {
+        "name": "toc-rail",
+        "value": "1439px"
+      }
+    ],
+    "darkScheme": "All colours swap under prefers-color-scheme: dark (page #14110d, ink #e9dfcd, oxblood #d98b7a, leader #86765c)."
+  },
+  "components": [
+    {
+      "name": "Masthead",
+      "kind": "nav",
+      "refersTo": "masthead",
+      "description": "Sticky standing head: wordmark, repository, file, branch chip, GitHub action.",
+      "html": "<header class=\"ds-masthead\"><a class=\"ds-wordmark\" href=\"#\">GitHub Reader</a><div class=\"ds-crumbs\"><b class=\"ds-repo\">fastapi/fastapi</b><span class=\"ds-path\">README.md</span><span class=\"ds-ref\">master</span></div><a class=\"ds-github\" href=\"#\">Open on GitHub</a></header>",
+      "css": ".ds-masthead{position:sticky;top:0;display:flex;align-items:center;gap:16px;padding:8px 20px;background:var(--page);border-bottom:2px solid var(--ink);box-shadow:0 -3px 0 0 var(--page) inset}.ds-wordmark{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink);text-decoration:none}.ds-crumbs{display:flex;align-items:baseline;gap:7px;padding-left:16px;border-left:1px solid var(--line);font-family:var(--serif);font-size:15px;color:var(--ink-muted)}.ds-repo{font-size:17px;font-weight:700;color:var(--ink-strong)}.ds-path{font-style:italic}.ds-ref{font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:1px solid var(--line-strong);padding:2px 7px}.ds-github{margin-left:auto;font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-muted);text-decoration:none;min-height:32px;display:inline-flex;align-items:center;border-bottom:1px solid transparent}.ds-github:hover{color:var(--accent);border-bottom-color:var(--accent)}"
+    },
+    {
+      "name": "Primary button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled action: Go, Try again.",
+      "html": "<button class=\"ds-btn-primary\">Go</button>",
+      "css": ".ds-btn-primary{min-height:48px;padding:0 20px;border:1px solid var(--ink);border-radius:0;background:var(--ink);color:var(--page);font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}.ds-btn-primary:hover{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.ds-btn-primary:active{transform:translateY(1px)}.ds-btn-primary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}"
+    },
+    {
+      "name": "Ghost button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary recovery action in the failure state.",
+      "html": "<a class=\"ds-btn-ghost\" href=\"#\">Open on GitHub</a>",
+      "css": ".ds-btn-ghost{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border:1px solid var(--line-strong);border-radius:0;background:transparent;color:var(--ink);font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;text-decoration:none}.ds-btn-ghost:hover{border-color:var(--ink);background:var(--subtle)}.ds-btn-ghost:focus-visible{outline:2px solid var(--focus);outline-offset:2px}"
+    },
+    {
+      "name": "Repository field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "The landing search: a ruled rectangular field with an ink Go block.",
+      "html": "<form class=\"ds-field\"><input class=\"ds-input\" placeholder=\"owner/repo\" aria-label=\"GitHub repository\"><button class=\"ds-go\">Go</button></form>",
+      "css": ".ds-field{display:flex;border:1px solid var(--ink-muted);background:var(--paper)}.ds-field:focus-within{border-color:var(--ink);outline:2px solid var(--focus);outline-offset:2px}.ds-input{flex:1;min-width:0;height:56px;padding:0 16px;border:0;background:transparent;font-family:var(--serif);font-size:17px;color:var(--ink);outline:none}.ds-input::placeholder{color:var(--ink-muted);font-style:italic;opacity:1}.ds-go{margin:4px;min-width:74px;border:1px solid var(--ink);border-radius:0;background:var(--ink);color:var(--page);font-family:var(--sans);font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;cursor:pointer}.ds-go:hover{background:var(--accent);border-color:var(--accent)}"
+    },
+    {
+      "name": "File index row",
+      "kind": "nav",
+      "refersTo": "tree-row",
+      "description": "A ruled file or folder row, folders carrying a real recursive count.",
+      "html": "<nav class=\"ds-index\"><div class=\"ds-row ds-folder\"><span class=\"ds-name\">docs</span><span class=\"ds-leader\"></span><span class=\"ds-count\">24</span></div><a class=\"ds-row ds-file is-current\" href=\"#\"><span class=\"ds-name\">README.md</span></a></nav>",
+      "css": ".ds-index{font-family:var(--serif);font-size:14px}.ds-row{display:flex;align-items:center;gap:6px;min-height:27px;padding:4px 10px 4px 8px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line-soft)}.ds-folder{font-weight:600}.ds-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ds-leader{flex:1;min-width:8px;border-bottom:1px dotted var(--leader)}.ds-count{flex:0 0 auto;font-family:var(--serif);font-size:11px;color:var(--ink-muted);font-variant-numeric:tabular-nums}.ds-file{padding-left:22px;position:relative}.ds-file:hover{background:var(--subtle)}.ds-file.is-current{background:var(--accent-soft);color:var(--accent);font-weight:650}.ds-file.is-current:before{content:\"\";position:absolute;left:10px;top:0.85em;width:4px;height:4px;background:var(--accent)}"
+    },
+    {
+      "name": "Inside rail row",
+      "kind": "nav",
+      "refersTo": "tree-row",
+      "description": "Outline entry: label, dotted leader, document-order ordinal.",
+      "html": "<nav class=\"ds-toc\"><a class=\"ds-toc-link is-current\" href=\"#\"><span class=\"ds-toc-text\">Documentation</span><span class=\"ds-toc-leader\"></span><span class=\"ds-toc-no\">1</span></a></nav>",
+      "css": ".ds-toc{font-family:var(--serif);font-size:13.5px;border:1px solid var(--line-strong)}.ds-toc-link{display:flex;align-items:baseline;gap:7px;padding:5px 10px 5px 11px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--line-soft)}.ds-toc-text{flex:0 1 auto}.ds-toc-leader{flex:1;min-width:10px;border-bottom:1px dotted var(--leader);transform:translateY(-3px)}.ds-toc-no{flex:0 0 auto;font-size:11px;color:var(--ink-muted);font-variant-numeric:tabular-nums}.ds-toc-link:hover{background:var(--subtle)}.ds-toc-link.is-current{background:var(--accent-soft);color:var(--accent);font-weight:650}.ds-toc-link.is-current .ds-toc-no{color:var(--accent)}"
+    },
+    {
+      "name": "Section slug",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "The numbered section opener on the repeated shallowest heading level.",
+      "html": "<h2 class=\"ds-slug\">Documentation</h2>",
+      "css": ".ds-slug{counter-increment:ds-section;margin:2.2em 0 .95em;padding:.5em 0 0;border-top:2px solid var(--ink);font-family:var(--sans);font-size:11.5px;font-weight:700;letter-spacing:.17em;line-height:1.6;text-transform:uppercase;color:var(--ink)}.ds-slug:before{content:counter(ds-section);margin-right:10px;font-family:var(--serif);font-size:16px;font-weight:400;letter-spacing:0;color:var(--accent);font-variant-numeric:tabular-nums;vertical-align:.04em}body{counter-reset:ds-section}"
+    },
+    {
+      "name": "Code extract",
+      "kind": "custom",
+      "refersTo": "code-extract",
+      "description": "A ruled, square code block; focusable only when it scrolls.",
+      "html": "<pre class=\"ds-code\" tabindex=\"0\"><code>$ pip install \"fastapi[standard]\"</code></pre>",
+      "css": ".ds-code{margin:0 0 1.2em;padding:14px 16px;border:1px solid var(--line-strong);border-radius:0;background:var(--code-bg);font-family:var(--mono);font-size:12.5px;line-height:1.62;overflow-x:auto;overscroll-behavior-x:contain;color:var(--ink)}.ds-code:focus-visible{outline:2px solid var(--focus);outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Well-Set Paper",
+    "overview": "The reader is a well-set paper, not a documentation site with a coat of paint. The repository is the standing head, the file list is the paper's index, the outline is its \"Inside\" rail, and the document is the lead story. The ground is warm rag stock, the ink is warm black, and oxblood is the second ink used for the reader's own hand: section numbers, links, the progress fringe, the mark on the section you are in. Nothing else is allowed a colour.\n\nThe build refuses the category's card-on-canvas shell: no rounded panels, no shadows, no chips, no blue. Structure comes from printed rules \u2014 a 1px and a 2px line under the masthead, a 2px rule above each section slug, dotted leaders between an index label and its datum, square state marks. Type does the rest: a serif column for the text, letterspaced sans capitals for every label, and a serif ordinal in oxblood wherever the page counts something.\n\nWarm cream is a deliberate, user-pinned choice, not a default: the warmth is answered by ink weight, a strict two-ink palette, and print furniture rather than by soft cards or decorative texture. Every number on the page is real \u2014 folder counts are computed from the tree, outline ordinals are the document's own heading order, and section numbers are the section order. No page folios or reading-time figures are invented.",
+    "keyCharacteristics": [
+      "Warm rag ground, warm black ink, one oxblood second ink.",
+      "Rules, leaders, and square marks instead of cards and shadows.",
+      "A 596px serif reading column at a 65\u201375 character measure.",
+      "Letterspaced sans capitals for labels; serif for all reading and for ordinals.",
+      "Flat to the page: no gradients, no blur, no radius, no elevation.",
+      "Real, derived data only."
+    ],
+    "rules": [
+      {
+        "name": "The Second Ink Rule",
+        "body": "Oxblood is a printing ink. It may underline, tick, number, and mark; it may not fill a button, a card, or a badge.",
+        "section": "colors"
+      },
+      {
+        "name": "The Achromatic Field Rule",
+        "body": "The page around the column stays paper and ink. Colour appears only at the frame's edge (the progress fringe) and at the reader's exact position (the current mark).",
+        "section": "colors"
+      },
+      {
+        "name": "The One Reading Face Rule",
+        "body": "No sans or mono sets a paragraph, heading, or standfirst. Sans is a label voice; mono is a code voice.",
+        "section": "typography"
+      },
+      {
+        "name": "The Ordinal Rule",
+        "body": "Numbers that appear in the serif are real order (section numbers, outline ordinals) and are set in oxblood with tabular figures. No invented folios.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep the reading column at 596px and body at 17.5px/1.66.",
+      "Do let rules, dotted leaders, and square marks carry structure and state.",
+      "Do set labels in 11px sans capitals with 0.16em tracking.",
+      "Do use oxblood only as ink: links, ordinals, marks, the progress fringe.",
+      "Do derive every number from real data (tree counts, heading order, section order).",
+      "Do keep the 1px + 2px masthead pair and the 2px section rules.",
+      "Do respect the system colour scheme and prefers-reduced-motion."
+    ],
+    "donts": [
+      "Don't add cards, shadows, blurs, gradients, or rounded corners.",
+      "Don't fill a surface with oxblood or introduce a second accent hue.",
+      "Don't set body text, headings, or standfirsts in sans or mono.",
+      "Don't invent folios, page counts, reading times, or repository statistics.",
+      "Don't put a kicker above a heading, a side stripe on a box, or an emoji icon.",
+      "Don't use blue, GitHub's link colour, or GitHub's card chrome.",
+      "Don't bind the section slug to h2 alone; bind it to the document's repeated shallowest level."
+    ]
+  }
+}

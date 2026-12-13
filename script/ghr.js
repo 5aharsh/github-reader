@@ -50,3 +50,4 @@ tocWidth.addEventListener("change", syncTocOpen);
 // and anything that changes how much of a document the window can show.
 window.addEventListener("scroll", updateProgress, { passive: true });
 window.addEventListener("resize", updateProgress);
+window.addEventListener("resize", () => markScrollableCode($("#ghr-content")));

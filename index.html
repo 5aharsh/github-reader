@@ -7,9 +7,9 @@
     <title>GitHub Reader</title>
     <meta name="description" content="Read a GitHub repository's Markdown on a quiet page. Paste owner/repo, follow links between files, and print or read in light or dark.">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f5f7">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070b14">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d4ed8'/%3E%3Cpath d='M9 11h14M9 16h10M9 21h13' stroke='%23fff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4ecdc">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14110d">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f4ecdc'/%3E%3Cpath d='M0 4h32' stroke='%237d2c1f' stroke-width='3'/%3E%3Cpath d='M6 12h20M6 17h20M6 22h12' stroke='%231b1814' stroke-width='2'/%3E%3C/svg%3E">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/markdown-it/13.0.2/markdown-it.min.js" integrity="sha512-ohlWmsCxOu0bph1om5eDL0jm/83eH09fvqLDhiEdiqfDeJbEvz4FSbeY0gLJSVJwQAp0laRhTXbUQG+ZUuifUQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.5.1/purify.min.js" integrity="sha512-Gax0tQQhImGYpKEOVM84Ih7gAPk3ifSw5tI+89dITqqpE0/a8j890GlATmDT/RhsNjkwmtb/zm69uxDUF2RfTg==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -33,10 +33,9 @@
             </div>
             <a class="ghr-github" id="ghr-github" href="https://github.com/" target="_blank" rel="noopener noreferrer" aria-label="Open on GitHub">
                 <span class="ghr-github-text">Open on GitHub</span>
-                <svg class="ghr-github-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M14 4h6v6"></path>
-                    <path d="M20 4 11 13"></path>
-                    <path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path>
+                <svg class="ghr-github-icon" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 9 9 3"></path>
+                    <path d="M4 3h5v5"></path>
                 </svg>
             </a>
         </div>
@@ -50,10 +49,6 @@
 
                 <form id="ghr-find" novalidate>
                     <div class="ghr-field">
-                        <svg class="ghr-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                            <circle cx="11" cy="11" r="7"></circle>
-                            <path d="m20 20-3.7-3.7"></path>
-                        </svg>
                         <label class="ghr-sr-only" for="github-url">GitHub repository</label>
                         <input type="text" id="github-url" name="q" placeholder="owner/repo" inputmode="url"
                             autocomplete="off" autocapitalize="none" spellcheck="false" required
@@ -75,13 +70,13 @@
         <section class="ghr-reader" id="ghr-view" hidden>
             <aside class="ghr-tree" id="ghr-tree" aria-labelledby="ghr-tree-title" data-open="false">
                 <div class="ghr-tree-head" id="ghr-tree-head">
-                    <h2 class="ghr-tree-title" id="ghr-tree-title">Files</h2>
+                    <h2 class="ghr-tree-title" id="ghr-tree-title">Repository index</h2>
                     <button type="button" class="ghr-tree-toggle" id="ghr-tree-toggle" aria-expanded="false"
                         aria-controls="ghr-tree-body">
                         <span class="ghr-sr-only" id="ghr-tree-toggle-label">Show files</span>
                         <svg class="ghr-tree-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor"
-                            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="m4.5 2.5 3.5 3.5-3.5 3.5"></path>
+                            stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m2.5 4.5 3.5 3.5 3.5-3.5"></path>
                         </svg>
                     </button>
                 </div>
@@ -105,38 +100,30 @@
             <div class="ghr-main">
                 <aside class="ghr-toc" id="ghr-toc" aria-labelledby="ghr-toc-title" data-open="false" hidden>
                     <div class="ghr-toc-head" id="ghr-toc-head">
-                        <h2 class="ghr-toc-title" id="ghr-toc-title">On this page</h2>
+                        <h2 class="ghr-toc-title" id="ghr-toc-title">Inside this document</h2>
                         <button type="button" class="ghr-toc-toggle" id="ghr-toc-toggle" aria-expanded="false"
                             aria-controls="ghr-toc-body">
                             <span class="ghr-sr-only" id="ghr-toc-toggle-label">Show contents</span>
                             <svg class="ghr-toc-chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor"
-                                stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="m4.5 2.5 3.5 3.5-3.5 3.5"></path>
+                                stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="m2.5 4.5 3.5 3.5 3.5-3.5"></path>
                             </svg>
                         </button>
                     </div>
 
-                    <nav class="ghr-toc-body" id="ghr-toc-body" aria-label="On this page">
+                    <nav class="ghr-toc-body" id="ghr-toc-body" aria-label="Inside this document">
                         <ol class="ghr-toc-list" id="ghr-toc-list"></ol>
                     </nav>
                 </aside>
 
                 <div class="ghr-doc">
                     <div class="ghr-loading" id="ghr-loading">
-                        <svg class="ghr-spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity="0.18" stroke-width="2.5"></circle>
-                            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path>
-                        </svg>
+                        <span class="ghr-loading-rule" aria-hidden="true"></span>
                         <p class="ghr-loading-label" id="ghr-loading-label" role="status">Loading&hellip;</p>
                     </div>
 
                     <div class="ghr-error" id="ghr-error" tabindex="-1" hidden>
                         <div class="ghr-error-card">
-                            <svg class="ghr-error-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="12" cy="12" r="9"></circle>
-                                <path d="M12 7.5v5"></path>
-                                <path d="M12 16.5h.01"></path>
-                            </svg>
                             <h1 class="ghr-error-title">Couldn't open that page</h1>
                             <p class="ghr-error-msg" id="ghr-error-msg"></p>
                             <div class="ghr-error-actions">

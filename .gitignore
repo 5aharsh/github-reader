@@ -1,0 +1,6 @@
+# Working material from design verification
+.shots/
+
+# Design-round working state (the surface brief and design system are kept)
+.impeccable/decision/
+.impeccable/sketches/
