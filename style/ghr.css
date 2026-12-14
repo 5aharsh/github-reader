@@ -776,6 +776,43 @@ html[data-theme-mode="dark"] [data-theme-toggle] [data-icon="dark"] {
     font-size: 0.9em;
 }
 
+/* Task lists take the page's ink rather than the browser's grey: an open item
+   is a square rule, a closed one is oxblood with a printed tick. The box is
+   drawn because disabled controls ignore accent-color and the native check
+   reads as a filled block on this paper. */
+#ghr-content .task-list-item-checkbox {
+    width: 0.92em;
+    height: 0.92em;
+    margin: 0 0.5em 0.12em -1.45em;
+    border: 1px solid var(--line-strong);
+    border-radius: 0;
+    background: transparent;
+    vertical-align: -0.06em;
+
+    appearance: none;
+    -webkit-appearance: none;
+
+    /* Printed task lists keep the tick; nothing else here relies on it. */
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+#ghr-content .task-list-item-checkbox:checked {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.4 5 8.9 9.5 3.1' fill='none' stroke='%23f8f1e3' stroke-width='1.7' stroke-linecap='square'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 0.62em;
+}
+
+/* The same tick in the dark palette's ink; the light one disappears on it. */
+@media screen {
+    :root[data-theme="dark"] #ghr-content .task-list-item-checkbox:checked {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.4 5 8.9 9.5 3.1' fill='none' stroke='%2314110d' stroke-width='1.7' stroke-linecap='square'/%3E%3C/svg%3E");
+    }
+}
+
 #ghr-content blockquote {
     margin: 0 0 1.2em;
     padding: 0.7em 0;

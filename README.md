@@ -7,7 +7,7 @@ Live at <https://5aharsh.github.io/github-reader/>.
 ## Usage
 
 Paste `owner/repo` (or a whole GitHub URL) and hit Go. The repository's default README is
-rendered with [markdown-it](https://github.com/markdown-it/markdown-it) and sanitised with
+rendered with [marked](https://github.com/markedjs/marked) and sanitised with
 [DOMPurify](https://github.com/cure53/DOMPurify) before it reaches the page.
 
 Links to other Markdown files in the same repository open in the reader too, whether they

@@ -19,11 +19,19 @@ const INVALID_REPO = "Enter a repository as owner/repo, or paste a GitHub URL.";
 const DEFAULT_TITLE = "GitHub Reader";
 const API_HEADERS = { Accept: "application/vnd.github+json" };
 
-// markdown-it knows nothing about YAML front matter, so a document that opens
-// with `---` renders the opening fence as a rule and the closing fence as a
-// setext heading over the metadata. GitHub shows the metadata as a table, so
-// this rule claims the block before the horizontal-rule rule can.
+// marked handles GitHub-flavoured Markdown but not the YAML front matter
+// GitHub puts above it: a document that opens with `---` would render the
+// opening fence as a rule and the closing fence as a setext heading over the
+// metadata. GitHub shows the metadata as a table, so the block is cut away
+// before the renderer sees it. The fence sits at the very start of the file or
+// it is not front matter at all: indented, it is a code block or a rule.
 const FRONT_MATTER_FENCE = /^---[ \t]*$/;
+
+let escapeHtml = (text) => text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 // YAML is a big language; front matter in practice is a flat list of keys.
 // Nested lines are folded into the key above them so nothing is silently lost.
@@ -58,50 +66,324 @@ let frontMatterRows = (source) => {
     return rows.map(([key, value]) => [key, value.replace(/^(['"])(.*)\1$/, "$2")]);
 };
 
-let frontMatter = (markdown) => {
-    markdown.block.ruler.before("hr", "ghr_front_matter", (state, startLine, endLine, silent) => {
-        if (startLine !== 0 || state.blkIndent !== 0) return false;
+let frontMatterTable = (rows) => {
+    if (!rows.length) return "";
 
-        var fence = state.src.slice(state.bMarks[0] + state.tShift[0], state.eMarks[0]);
-        if (!FRONT_MATTER_FENCE.test(fence)) return false;
+    return '<table class="ghr-frontmatter"><tbody>' + rows.map(([key, value]) =>
+        '<tr><th scope="row">' + escapeHtml(key) + "</th>" +
+        "<td>" + escapeHtml(value) + "</td></tr>"
+    ).join("") + "</tbody></table>\n";
+};
 
-        // A lone `---` is an ordinary rule, so the block needs a closing fence.
-        var close = 0;
-        for (var line = 1; line < endLine; line++) {
-            var text = state.src.slice(state.bMarks[line] + state.tShift[line], state.eMarks[line]);
-            if (!FRONT_MATTER_FENCE.test(text)) continue;
+/**
+ * Splits a leading YAML block off a document as { table, body }. A document
+ * whose first `---` is never closed keeps its opening fence: that is an
+ * ordinary rule, not metadata.
+ */
+let splitFrontMatter = (source) => {
+    var lines = source.split("\n");
+    var close = 0;
+
+    if (FRONT_MATTER_FENCE.test(lines[0])) {
+        for (var line = 1; line < lines.length; line++) {
+            if (!FRONT_MATTER_FENCE.test(lines[line])) continue;
             close = line;
             break;
         }
-        if (!close) return false;
-        if (silent) return true;
+    }
 
-        var token = state.push("ghr_front_matter", "", 0);
-        token.content = state.src.slice(state.eMarks[0], state.bMarks[close]);
-        token.map = [0, close + 1];
-        state.line = close + 1;
-        return true;
-    }, { alt: ["paragraph", "reference", "blockquote", "list"] });
+    if (!close) return { table: "", body: source };
 
-    markdown.renderer.rules.ghr_front_matter = (tokens, idx) => {
-        var rows = frontMatterRows(tokens[idx].content);
-        if (!rows.length) return "";
-
-        return '<table class="ghr-frontmatter"><tbody>' + rows.map(([key, value]) =>
-            '<tr><th scope="row">' + markdown.utils.escapeHtml(key) + "</th>" +
-            "<td>" + markdown.utils.escapeHtml(value) + "</td></tr>"
-        ).join("") + "</tbody></table>\n";
+    return {
+        table: frontMatterTable(frontMatterRows(lines.slice(1, close).join("\n"))),
+        body: lines.slice(close + 1).join("\n"),
     };
 };
 
-const md = markdownit({
-    breaks: false,
-    html: true,
-    linkify: true,
-    typographer: true,
+/* ------------------------------------------------------------------ *
+ * Typography
+ *
+ * GitHub leaves straight quotes and dashed punctuation alone. This page sets
+ * text the way a printed paper would, using the rules markdown-it applied
+ * before the switch to marked, so documents already read here do not change.
+ * ------------------------------------------------------------------ */
+
+// (c) (r) (tm) become their marks; runs of punctuation become the single
+// character a compositor would have set. The same substitutions the page has
+// always made, and only in prose, never in code or addresses.
+const ABBREVIATION_TEST_RE = /\((c|tm|r)\)/i;
+const ABBREVIATION_RE = /\((c|tm|r)\)/gi;
+const ABBREVIATIONS = { c: "\u00a9", r: "\u00ae", tm: "\u2122" };
+const RARE_RE = /\+-|\.\.|\?\?\?\?|!!!!|,,|--/;
+
+// Open and close, double then single.
+const QUOTES = ["\u201c", "\u201d", "\u2018", "\u2019"];
+
+// The ASCII marks a typewriter has. Unicode's punctuation class covers the
+// rest, so a full stop in Japanese or a guillemet still counts as punctuation.
+const ASCII_PUNCT = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
+const UNICODE_PUNCT_RE = /\p{P}/u;
+
+let isWhitespace = (code) =>
+    (code >= 0x2000 && code <= 0x200a) ||
+    code === 0x09 || code === 0x0a || code === 0x0b || code === 0x0c ||
+    code === 0x0d || code === 0x20 || code === 0xa0 || code === 0x1680 ||
+    code === 0x202f || code === 0x205f || code === 0x3000;
+
+let isPunct = (code) => {
+    var char = String.fromCharCode(code);
+    return ASCII_PUNCT.indexOf(char) !== -1 || UNICODE_PUNCT_RE.test(char);
+};
+
+let replaceAt = (text, index, mark) => text.slice(0, index) + mark + text.slice(index + 1);
+
+// A bare URL is an address, not prose: the dashes inside it stay put.
+let isAutolink = (token) => token.type === "link" && (
+    token.href === token.text ||
+    token.href === "http://" + token.text ||
+    token.href === "mailto:" + token.text
+);
+
+// Only text carries prose. Code, HTML, escapes and image alt text are
+// left exactly as typed.
+let isProse = (entry) => entry.type === "text";
+
+let setAbbreviations = (text) => ABBREVIATION_TEST_RE.test(text)
+    ? text.replace(ABBREVIATION_RE, (match, name) => ABBREVIATIONS[name.toLowerCase()])
+    : text;
+
+let setRarePunctuation = (text) => RARE_RE.test(text)
+    ? text
+        .replace(/\+-/g, "\u00b1")
+        // .., ..., ....... become an ellipsis, but ?..... and !..... keep two
+        // of their dots, as markdown-it decided and readers have seen here.
+        .replace(/\.{2,}/g, "\u2026").replace(/([?!])\u2026/g, "$1..")
+        .replace(/([?!]){4,}/g, "$1$1$1").replace(/,{2,}/g, ",")
+        .replace(/(^|[^-])---(?=[^-]|$)/gm, "$1\u2014")
+        .replace(/(^|\s)--(?=\s|$)/gm, "$1\u2013")
+        .replace(/(^|[^-\s])--(?=[^-\s]|$)/gm, "$1\u2013")
+    : text;
+
+/**
+ * marked nests inline tokens inside strong, em, link and image, while these
+ * rules were written against markdown-it's flat list with levels. One walk
+ * rebuilds that shape: containers mark a level, leaves carry the text.
+ */
+let flattenInline = (tokens, level, quiet, out) => {
+    tokens.forEach((token) => {
+        var leaf = !token.tokens;
+
+        out.push({
+            type: token.type,
+            level: level,
+            text: leaf ? token.text || "" : "",
+            token: token,
+            leaf: leaf,
+            quiet: quiet,
+        });
+
+        if (leaf) return;
+        var address = isAutolink(token) || token.type === "image";
+        flattenInline(token.tokens, level + 1, quiet || address, out);
+    });
+
+    return out;
+};
+
+/**
+ * Straight quotes become typographic ones. Ported from markdown-it: a quote
+ * opens or closes according to the characters either side of it, and pairs
+ * are matched across the whole run so nesting and code boundaries hold.
+ */
+let smartQuotes = (tokens) => {
+    var stack = [];
+    var quoteRe = /['"]/g;
+    var i, j, item, entry, text, pos, max, found, lastChar, nextChar;
+    var isSingle, isLastPunct, isNextPunct, isLastSpace, isNextSpace, canOpen, canClose;
+
+    for (i = 0; i < tokens.length; i++) {
+        entry = tokens[i];
+
+        for (j = stack.length - 1; j >= 0; j--) {
+            if (stack[j].level <= entry.level) break;
+        }
+        stack.length = j + 1;
+
+        if (!isProse(entry) || entry.quiet) continue;
+
+        text = entry.text;
+        pos = 0;
+        max = text.length;
+
+        OUTER: while (pos < max) {
+            quoteRe.lastIndex = pos;
+            found = quoteRe.exec(text);
+            if (!found) break;
+
+            canOpen = true;
+            canClose = true;
+            pos = found.index + 1;
+            isSingle = found[0] === "'";
+
+            // The neighbours may live in tokens on either side of this one, so
+            // start at the token's edge and look outward for real text.
+            lastChar = 0x20;
+            if (found.index > 0) {
+                lastChar = text.charCodeAt(found.index - 1);
+            } else {
+                for (j = i - 1; j >= 0; j--) {
+                    if (tokens[j].type === "br") break;
+                    if (!tokens[j].text) continue;
+                    lastChar = tokens[j].text.charCodeAt(tokens[j].text.length - 1);
+                    break;
+                }
+            }
+
+            nextChar = 0x20;
+            if (pos < max) {
+                nextChar = text.charCodeAt(pos);
+            } else {
+                for (j = i + 1; j < tokens.length; j++) {
+                    if (tokens[j].type === "br") break;
+                    if (!tokens[j].text) continue;
+                    nextChar = tokens[j].text.charCodeAt(0);
+                    break;
+                }
+            }
+
+            isLastPunct = isPunct(lastChar);
+            isNextPunct = isPunct(nextChar);
+            isLastSpace = isWhitespace(lastChar);
+            isNextSpace = isWhitespace(nextChar);
+
+            if (isNextSpace) {
+                canOpen = false;
+            } else if (isNextPunct && !(isLastSpace || isLastPunct)) {
+                canOpen = false;
+            }
+
+            if (isLastSpace) {
+                canClose = false;
+            } else if (isLastPunct && !(isNextSpace || isNextPunct)) {
+                canClose = false;
+            }
+
+            // 1" is an inch mark, not a closing quote.
+            if (nextChar === 0x22 && found[0] === '"' && lastChar >= 0x30 && lastChar <= 0x39) {
+                canOpen = canClose = false;
+            }
+
+            // Between punctuation but not inside a word.
+            if (canOpen && canClose) {
+                canOpen = isLastPunct;
+                canClose = isNextPunct;
+            }
+
+            if (!canOpen && !canClose) {
+                if (isSingle) text = replaceAt(text, found.index, QUOTES[3]);
+                continue;
+            }
+
+            if (canClose) {
+                // A closing quote looks back for its opening partner.
+                for (j = stack.length - 1; j >= 0; j--) {
+                    item = stack[j];
+                    if (item.level < entry.level) break;
+                    if (item.single !== isSingle || item.level !== entry.level) continue;
+
+                    var closeQuote = isSingle ? QUOTES[3] : QUOTES[1];
+                    var openQuote = isSingle ? QUOTES[2] : QUOTES[0];
+
+                    text = replaceAt(text, found.index, closeQuote);
+                    // Both marks can land in this token; the closing one is set
+                    // first, then the opening, which sits earlier in the text.
+                    if (item.token === i) text = replaceAt(text, item.pos, openQuote);
+                    else tokens[item.token].text = replaceAt(tokens[item.token].text, item.pos, openQuote);
+
+                    pos += closeQuote.length - 1;
+                    if (item.token === i) pos += openQuote.length - 1;
+                    max = text.length;
+                    stack.length = j;
+                    continue OUTER;
+                }
+            }
+
+            if (canOpen) {
+                stack.push({ token: i, pos: found.index, single: isSingle, level: entry.level });
+            } else if (canClose && isSingle) {
+                text = replaceAt(text, found.index, QUOTES[3]);
+            }
+        }
+
+        entry.text = text;
+    }
+};
+
+let typeset = (run) => {
+    var tokens = flattenInline(run, 0, false, []);
+
+    tokens.forEach((entry) => {
+        if (!isProse(entry) || entry.quiet) return;
+        entry.text = setAbbreviations(entry.text);
+        entry.text = setRarePunctuation(entry.text);
+    });
+
+    smartQuotes(tokens);
+
+    tokens.forEach((entry) => {
+        if (isProse(entry) && entry.token.text !== entry.text) entry.token.text = entry.text;
+    });
+};
+
+// The block tokens that wrap inline content. marked only flags some of them,
+// so the containers that never appear inside a run are named here.
+const BLOCK_TYPES = new Set([
+    "space", "hr", "heading", "code", "table", "blockquote", "list", "def", "paragraph",
+]);
+
+let isBlock = (token) => token.block === true || BLOCK_TYPES.has(token.type);
+
+// Paragraphs, headings, table cells and the lists beside them. A run is inline
+// when no block token holds it, which is how marked tells the two apart.
+let eachInline = (tokens, fn) => {
+    if (!tokens.length) return;
+
+    if (!tokens.some(isBlock)) {
+        fn(tokens);
+        return;
+    }
+
+    tokens.forEach((token) => {
+        if (token.type === "table") {
+            token.header.forEach((cell) => eachInline(cell.tokens, fn));
+            token.rows.forEach((row) => row.forEach((cell) => eachInline(cell.tokens, fn)));
+            return;
+        }
+
+        if (token.items) token.items.forEach((item) => eachInline(item.tokens, fn));
+        else if (token.tokens) eachInline(token.tokens, fn);
+    });
+};
+
+const md = new marked.Marked({ gfm: true, breaks: false });
+
+md.use({
+    hooks: {
+        // Typeset once the lexer has finished and before anything is rendered:
+        // the last point where prose and markup are still separate things.
+        processAllTokens: (tokens) => {
+            eachInline(tokens, typeset);
+            return tokens;
+        },
+    },
 });
 
-frontMatter(md);
+// Front matter is GitHub's layer over Markdown, so it is split off before the
+// renderer runs and its table is put back in front of what marked produces.
+let renderMarkdown = (source) => {
+    var split = splitFrontMatter(source.replace(/\r\n?/g, "\n"));
+    return split.table + md.parse(split.body);
+};
 
 // Tracks the in-flight request so a fast second navigation cannot be
 // overwritten by a slower first one.
@@ -185,6 +467,23 @@ let markScrollableCode = (root) => {
     });
 };
 
+// GitHub's task-list look hangs off its own class names, and the stylesheet the
+// page already loads shapes exactly those. The boxes stay inert: this is a
+// reader, and a box you can tick would promise an edit the page cannot save.
+let markTaskLists = (root) => {
+    root.querySelectorAll('li input[type="checkbox"]').forEach((box) => {
+        var item = box.closest("li");
+        if (!item) return;
+
+        item.classList.add("task-list-item");
+        box.classList.add("task-list-item-checkbox");
+        box.disabled = true;
+
+        var list = item.parentElement;
+        if (list && /^(ol|ul)$/i.test(list.tagName)) list.classList.add("contains-task-list");
+    });
+};
+
 let showContent = (markdown, data, route) => {
     $("#ghr-loading").hidden = true;
     $("#ghr-error").hidden = true;
@@ -192,7 +491,8 @@ let showContent = (markdown, data, route) => {
 
     // Markdown is untrusted input: sanitise before it touches the DOM.
     var content = $("#ghr-content");
-    content.innerHTML = DOMPurify.sanitize(md.render(markdown));
+    content.innerHTML = DOMPurify.sanitize(renderMarkdown(markdown));
+    markTaskLists(content);
     addHeadingAnchors(content);
     renderOutline(content);
 

@@ -36,7 +36,7 @@ Confirmed behaviour that future work must preserve:
 
 - Search accepts `owner/repo` or a GitHub URL; invalid input reports a field-level error.
 - Default README loads on search; the file tree lists the branch being read; Markdown files open in the reader, other files are listed, muted and unclickable.
-- Markdown is rendered by markdown-it and sanitised by DOMPurify before it reaches the page; front matter renders as a metadata table.
+- Markdown is rendered by marked and sanitised by DOMPurify before it reaches the page; front matter renders as a metadata table and task list items render as checkboxes.
 - Heading index follows the scroll, nests by level, marks the current section; on narrow screens it folds into a panel.
 - Repository, file, branch and a link to GitHub stay in a slim reading bar; read progress is shown.
 - Loading, empty, error, rate-limited and retry states all exist and are announced (`role="status"`, `aria-live`).
